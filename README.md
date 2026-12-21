@@ -1,0 +1,106 @@
+# DataClean AI
+
+Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
+
+**v0.5.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+
+[Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Apache License 2.0](LICENSE)
+
+![DataClean AI showing the quality score, missing cells and cleaning activity](docs/dashboard.png)
+
+## Try it in two minutes
+
+1. Install Python 3.12, extract the source and double-click **START.cmd** on Windows. The first run needs internet for dependencies. The app then works offline without an API key.
+2. Choose **ML insights → Try ML demo**. This loads 40 synthetic orders. Row 32 contains an unusually high amount of 8,400.
+3. Choose **Smart Clean**. The missing amount becomes 1,069, the median of 39 observed amounts. The flagged value stays in the dataset.
+4. Compare **Before** and **After**. Choose **Amount** under Numeric column for Excel totals, or export the PDF for a review meeting.
+
+The local isolation forest flags unusual observations. Smart Clean applies a separate median rule. Neither the flag nor the completeness score can establish whether a value is correct.
+
+## Quick start
+
+Use Python 3.12. On Windows extract the repository and double-click START.cmd. The first launch creates a virtual environment and downloads dependencies. Subsequent launches run offline. Alternatively, from the repository root on macOS/Linux run
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python app.py
+```
+
+The browser opens a random loopback port. Stop with Ctrl+C. Use only on your own machine with trusted files. No database or cloud upload. Browser downloads and temporary files may persist locally. Do not expose this development server to a network.
+
+## ML insights · 0.5.0
+
+![ML review on synthetic orders](docs/ml-insights.png)
+
+Select ML insights → Try ML demo. This loads 40 synthetic orders and resets the current rules and undo history. Of 39 observed amounts, order 032 (8400) is flagged. Smart Clean offers the observed median 1069 for the single blank. It applies a column rule and respects current duplicate settings. Undo restores the prior rules. Export to see the summary, column audit and numeric review in one PDF.
+
+- The standard-library implementation in insights.py trains a univariate isolation forest locally for the selected measure. It builds 32 random partition trees with seed 42, sampling up to 128 observations per tree. Scores are 2 raised to the negative average corrected path length divided by the expected path length of a random search tree. Values at or above 0.65 are flagged. This is an exploratory threshold, not a probability. Small samples can be unstable. Constant columns or fewer than eight observations skip training.
+- Training and scoring use the same observed records after initial trimming and duplicate removal, before fill and drop. Up to five examples appear. Row numbers reference that intermediate table. The model does not delete records. Column studio separately uses IQR. The two detectors may differ.
+- Choose a numeric column to recompute the histogram, model and Pearson coefficients. Hover or focus on bins for boundaries. The last interval includes its upper endpoint. Pearson correlation uses complete observed pairs with at least three records and nonzero variance. Correlation does not imply causation. The PDF lists up to seven comparisons.
+- Smart Clean uses a deterministic median rule independent of model scores. Use it only if imputation makes sense for the selected measure. The quality score measures completeness and uniqueness only.
+
+## Dashboard
+
+Use the sun or moon button to change the theme. Drop a file on the file strip or select Import file. Choose cleaning rules in the sidebar. Select Before or After above the missing cells chart to toggle each series. Counts remain visible for comparison. The Review button points to the relevant control based on empty cells, duplicates and replacement rules. It never changes your data. Compare rows under Data preview and use PDF report, CSV or Excel to export.
+
+## Column studio
+
+![Column studio with synthetic records](docs/column-studio.png)
+
+Import samples/audit.csv. Open Column studio and choose Amount → Median, City → Most frequent, Date → Day first. Choose Amount in the sidebar for numeric Excel export. The missing amount becomes 130. The 9000 outlier remains, with one email, one phone and one invalid date flagged. Try Undo and Redo. The browser keeps up to 50 rule changes for the current file. Importing another file resets the rules and history.
+
+### Calculation order and limits
+
+- Trim and optionally remove repeated rows before computing statistics. A second duplicate pass follows transformations. Counts refer to the step where a change happened.
+- Auto checks use common English column names. Review inferred formats. Choose Text to disable date or contact checks. Email and phone checks are syntax hints only. Phone accepts 7–15 digits with optional leading plus, spaces, brackets, periods and hyphens.
+- Recognized dates become YYYY-MM-DD. Year-first dates are accepted by default in date columns. Choose day-first or month-first explicitly for local dates. Invalid and ambiguous dates are retained for review.
+- Numeric summaries use observed values. IQR flags lie outside Q1 − 1.5 × IQR and Q3 + 1.5 × IQR using inclusive quartiles with at least four observations. Outliers stay in calculations. Example row numbers refer to the first eight flags in the pre-fill table, excluding headers.
+- Missing rules override the sidebar per column. Mean is rounded to four decimals. Median uses the middle value or midpoint. A tied mode leaves blanks unchanged. Review imputed values before analysis. Rows dropped by any column rule are excluded from the final table.
+- The score only measures completeness and uniqueness. The PDF adds a column audit with eight fields per page. Header labels in this lightweight PDF use up to 28 ASCII characters, with unsupported characters shown as question marks. CSV and Excel retain Unicode.
+
+## Reproducible portfolio example
+
+Import samples/orders.csv or samples/orders.xlsx. Both contain synthetic order data. Switch between Before and After and inspect blanks in the column chart. Each change recomputes from the original. Export a full cleaned CSV or Excel workbook and a multi-page PDF report.
+
+| Metric | Original | Trim + remove repeats | Also fill with Unknown |
+|---|---:|---:|---:|
+| Rows | 12 | 10 | 10 |
+| Extra identical rows | 2 | 0 | 0 |
+| Empty cells | 4 | 4 | 0 |
+| Quality | 77.8 | 92 | 100 |
+
+The default retains missing values. For analysis, keep missing amounts blank until you know the correct replacement. A placeholder can raise the score while reducing analytical usefulness. Repeated transactions may be legitimate. Disable duplicate removal when necessary.
+
+## Excel totals
+
+Under Numeric column select Amount before exporting the sample. The local rule suggests plain decimal columns with up to 15 digits, excluding common ID labels and leading-zero codes. Check the suggestion manually. One selected column is exported as Excel numbers. Fill skips its missing values in all formats. Drop still removes incomplete records. With Unknown and Amount selected, three cells are filled, one amount remains blank, the score is 98 and the nine known amounts sum to 9,560. The PDF includes aggregate and column checks.
+
+## Method
+
+1. Trim header edges on import. Optionally trim outer whitespace in values.
+2. Keep whitespace-only and empty cells as missing, replace them with one chosen literal across all columns, or drop incomplete rows. Strings such as NA and NULL are ordinary text.
+3. Optionally retain the first occurrence of each case-sensitive, full-row match. Fill can create new matches. Change counts reflect the step when the action occurred.
+4. Score each table independently as 100 × populated cell fraction × distinct row fraction, rounded to one decimal. Empty results have no score. This metric cannot establish validity, fairness or factual accuracy.
+
+## Scope and limits
+
+- UTF-8 comma-separated CSV with optional BOM, or first worksheet of XLSX. Blank CSV lines are skipped. Use unique, nonblank headers and rectangular data. No XLS, macros or formula processing. Paste formulas as values first.
+- 5 MiB input, 24 MiB expanded workbook, 100 columns, 20,000 data rows and 200,000 data cells, whichever comes first. Preview shows up to 50 rows per table. Column bars use the original row count as a common scale. These caps target modest hardware. Memory usage varies by file.
+- Values are processed as text. Workbook styles, types, formatting and other sheets are discarded. Store IDs as text before import. Excel output defaults to text cells. Convert numeric measures explicitly before calculating. CSV prefixes an apostrophe to nonnumeric values starting with =, +, - or @ after whitespace. Prefer XLSX to preserve literal strings. Inspect results before opening in other software.
+- engine.py handles parsing, cleaning and scoring. app.py serves the local API and creates exports. static/ uses plain browser JavaScript and CSS. No bundler.
+
+## Development
+
+Run `python -m unittest -v` in the activated environment. Optional browser smoke test requires `python -m pip install playwright`, then `python -m playwright install chromium` and `python smoke.py`. It writes a local screenshot in docs/ and a sample report in the project root. Browser tooling is unnecessary for normal use.
+
+## Developer
+
+Developed by **[Amit Kumar Singh](https://github.com/amit-singh-ds)**, a Data Science and Artificial Intelligence graduate based in Pune, India. This project grew out of a practical data quality problem. Analysts need a way to check what a cleaning rule changed before using a dataset for reporting.
+
+[Original repository](https://github.com/amit-singh-ds/DataClean-AI) · [Report a reproducible issue](https://github.com/amit-singh-ds/DataClean-AI/issues)
+
+## License
+
+This distribution is licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Earlier MIT-licensed copies retain their original terms.

@@ -1,0 +1,27 @@
+# DataClean AI | Windows par shuru karo
+
+1. ZIP par right-click → Extract All. D drive mein extracted folder kholo. ZIP ke andar se app mat chalao.
+2. PowerShell mein `py -3 --version` ya `python --version` dekho. Python 3.10+ chahiye. Agar missing hai toh https://www.python.org/downloads/windows/ se Python 3.12 install karo. Add Python to PATH select karo.
+3. Internet on rakho aur START.cmd double-click karo. Pehli baar packages install honge. Baad mein offline chal sakta hai. PowerShell se run karne ke liye isi folder mein `.\START.cmd` likho.
+4. Terminal khula rehne do. Browser nahi khula toh terminal ka http://127.0.0.1 wala poora link copy karo, port bhi.
+5. Sample par Before aur After dekho. Rows 12 se 10 hongi. Score 77.8 se 92 hoga. Missing cells 4 rahenge.
+6. Missing values → Fill with a value select karo. Sample mein Unknown lagega. Real data mein amount ko Unknown likhne se numeric analysis affect ho sakta hai. Pehle Keep empty try karo.
+7. Import file se samples/orders.xlsx try karo. Phir apni file ki copy use karo. Sirf first worksheet process hogi. Formula ho toh Excel mein Paste Special → Values se copy banao.
+8. CSV, Excel ya PDF report button dabao. Browser ke downloads mein result check karo. Close karne ke liye terminal mein Ctrl+C dabao.
+9. Tests ke liye setup ke baad PowerShell mein `.\.venv\Scripts\python.exe -m unittest -v` chalao.
+
+## Agar dikkat aaye
+
+- pip error aaye toh internet aur Python version check karke START.cmd phir chalao.
+- Python badla hai toh app band karo aur project ke andar .venv folder ko .venv-old rename karke phir start karo.
+- CSV error mein Excel se CSV UTF-8 (comma delimited) save karo. Har column ka unique naam rakho.
+- GitHub par sirf source files aur synthetic samples daalo. .venv, personal datasets aur client reports upload mat karo.
+
+
+## v0.4.0 ka sample test
+
+Import file mein samples folder se audit.csv kholo. Left side mein Column studio click karo. Amount select karke Missing cells mein Median lagao. Preview mein order 004 ka amount 130 hoga. 9000 outlier hai aur data mein rahega. Date par Day first aur City par Most frequent try karo. Excel totals ke liye sidebar mein Numeric column se Amount select karo. Undo aur Redo upar hain.
+
+## v0.5.0 ka demo
+
+Left menu mein ML insights → Try ML demo click karo. Sample change karne se current rules reset honge. Row 32 mein 8400 review ke liye dikhega. Smart Clean lagane par blank Amount mein 1069 aayega. 8400 ko app delete nahi karega. Undo se pichhli setting wapas aayegi.

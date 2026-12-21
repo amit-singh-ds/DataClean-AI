@@ -1,0 +1,400 @@
+'use strict';
+const $ = id => document.getElementById(id);
+let source, data, view = 'cleaned', version = 0, timer;
+
+function add(parent, tag, value = '', css = '') {
+  const el = document.createElement(tag);
+  el.textContent = value;
+  el.className = css;
+  parent.append(el);
+  return el;
+}
+
+function preview() {
+  for (const id of ['raw','cleaned']) $(id).classList.toggle('active', id === view);
+  const table = $('table');
+  table.replaceChildren();
+  $('caption').textContent = 'First ' + data[view].length + ' rows · ' + data.header.length + ' columns';
+  for (const [index,row] of [data.header,...data[view]].entries()) {
+    const tr = add(table,'tr');
+    for (const value of row) {
+      const cell = add(tr,index ? 'td':'th',value.trim() ? value : 'Missing',value.trim() ? '' : 'empty');
+      cell.title = value;
+    }
+  }
+}
+
+function render() {
+  const {before,after,changes,header,candidates} = data;
+  const select = $('measure');
+  const choice = select.value;
+  select.replaceChildren(new Option('Keep all as text',''));
+  for (const i of candidates) select.add(new Option(header[i],String(i)));
+  select.value = choice;
+  $('tip').textContent = choice !== ''
+    ? 'Excel saves this column as numbers. Fill skips its blanks. Drop still removes incomplete rows.'
+    : candidates.length
+      ? 'For Excel totals, select a measure such as ' + header[candidates[0]] + '. Avoid selecting identifiers.'
+      : 'No plain numeric columns detected.';
+  for (const id of ['metrics','bars','log']) $(id).replaceChildren();
+  metrics(before,after);
+  header.forEach((label,i) => {
+    const bar = add($('bars'),'div','','bar');
+    add(bar,'span',label).title = label;
+    const track = add(bar,'div','','track');
+    for (const stats of [before,after]) add(track,'div').style.width = (100*stats.columns[i]/before.rows)+'%';
+    add(bar,'span',before.columns[i]+' → '+after.columns[i]);
+  });
+  const labels = {trimmed:'Cells trimmed',filled:'Cells filled',incomplete:'Incomplete rows removed',repeated:'Duplicates removed'};
+  for (const key in labels) add(add($('log'),'div',labels[key],'flex'),'b',changes[key]);
+  updateBars();
+  renderInsights();
+  studio();
+  advice();
+  preview();
+}
+
+async function run(kind = '') {
+  clearTimeout(timer);
+  const ticket = ++version;
+  const body = new FormData();
+  if (source==='insights') body.append('sample','insights');
+  else if(source) body.append('file',source);
+  for (const id of ['trim','dedup']) body.append(id, $(id).checked ? '1':'0');
+  for (const id of ['mode','fill','measure']) body.append(id,$(id).value);
+  body.append('kind',kind);
+  body.append('focus',$('focus').value);
+  body.append('rules',JSON.stringify(rules));
+  const buttons = document.querySelectorAll('[data-kind]');
+  buttons.forEach(b => b.disabled = true);
+  $('smart').disabled=true;
+  $('status').textContent = 'Processing locally…';
+  try {
+    const res = await fetch('/process',{method:'POST',body,headers:{'X-Local':'1'}});
+    if (!res.ok) throw Error(res.status === 413 ? 'File too large.' : (await res.json()).error);
+    const result = kind ? await res.blob() : await res.json();
+    if (ticket !== version) return;
+    if (kind) {
+      renderInsights();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(result);
+      a.download = kind === 'pdf' ? 'quality.pdf' : 'cleaned.'+kind;
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    } else {
+      data = result;
+      document.querySelector('article').hidden = false;
+      render();
+    }
+    $('status').textContent = data.after.rows ? '' : 'No rows left. Change the cleaning rules.';
+    buttons.forEach(b => b.disabled = !data.after.rows && b.dataset.kind !== 'pdf');
+  } catch (err) {
+    if (ticket !== version) return;
+    $('status').textContent = err.message;
+    if (!kind) document.querySelector('article').hidden = true;
+    else buttons.forEach(b=>b.disabled=false);
+  }
+}
+
+function load(file, demo=false) {
+  defaults();
+  $('focus').replaceChildren();
+  if(demo)$('focus').add(new Option('Amount','2'));
+  current=0;
+  historyList=[snapshot()];
+  cursor=0;
+  historyButtons();
+  source = demo?'insights':file;
+  $('name').textContent = demo?'Sample · insights.csv':file ? file.name : 'Sample · orders.csv';
+  view = 'cleaned';
+  run();
+}
+$('mlDemo').onclick=()=>load(null,true);
+$('demo').onclick = () => load(null);
+$('upload').onclick = () => $('file').click();
+$('file').onchange = e => {
+  if (e.target.files.length) load(e.target.files[0]);
+  e.target.value = '';
+};
+$('drop').ondragover = e => e.preventDefault();
+$('drop').ondrop = e => {
+  e.preventDefault();
+  if (e.dataTransfer.files.length) load(e.dataTransfer.files[0]);
+};
+for (const id of ['raw','cleaned']) $(id).onclick = () => {view=id;preview()};
+for (const id of ['trim','dedup','mode','measure']) $(id).onchange = () => {
+  $('fill').hidden = $('mode').value !== 'fill';
+  commit();
+};
+$('fill').oninput = () => {
+  clearTimeout(timer);
+  document.querySelectorAll('[data-kind]').forEach(b=>b.disabled=true);
+  ++version;
+  $('smart').disabled=true;
+  timer = setTimeout(commit,350);
+};
+$('reset').onclick=()=>{defaults();commit()};
+function defaults(){
+  rules={};
+  $('trim').checked = $('dedup').checked = $('fill').hidden = true;
+  $('mode').value = 'keep';
+  $('fill').value = 'Unknown';
+  $('measure').value = '';
+}
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>run(b.dataset.kind));
+
+const paths = {
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ chart:'M4 19V9m8 10V4m8 15v-6',
+ table:'M3 4h18v16H3zM3 10h18M10 10v10M3 15h18',
+ sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+ moon:'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',
+ upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
+ down:'M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4',
+ file:'M5 3h9l5 5v13H5zM14 3v6h5M8 12h8v6H8zM12 12v6M8 15h8',
+ report:'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4',
+ pulse:'M2 12h5l3-9 4 18 3-9h5',
+ spark:'M10 4Q9 12 2 13q7 1 8 9 1-8 8-9-7-1-8-9ZM19 2v6m-3-3h6',
+ duplicates:'M9 9h12v12H9zM5 15H3V3h12v2',
+ missing:'M12 3a9 9 0 1 0 .01 0M12 8v5m0 3v.1'
+};
+function icon(el,key) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  svg.innerHTML = '<path stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none" d="'+paths[key]+'"/>';
+  el.prepend(svg);
+}
+document.querySelectorAll('[data-icon]').forEach(el=>icon(el,el.dataset.icon));
+$('theme').onclick=()=>{
+  const light=document.body.classList.toggle('light');
+  $('theme').replaceChildren();
+  icon($('theme'),light?'moon':'sun');
+};
+function highlight(){
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('current',a.hash===(location.hash||'#overview')));
+}
+window.addEventListener('hashchange',highlight);
+highlight();
+const drop=$('drop');
+drop.onclick=$('upload').onclick;
+drop.addEventListener('dragover',()=>drop.classList.add('drag'));
+for(const ev of ['dragleave','drop']) drop.addEventListener(ev,()=>drop.classList.remove('drag'));
+
+function metrics(before,after){
+  const hero=add($('metrics'),'div','','card');
+  const wave=add(hero,'div');
+  let lines='';
+  for(let i=0;i<18;i++)lines+='<path d="M0 '+(75+i*4)+' Q100 '+(175-i*4)+' 210 '+(97+i*2)+' T360 '+(20+i*5)+'"/>';
+  wave.innerHTML='<svg class="wave" viewBox="0 0 330 135" preserveAspectRatio="none" stroke="#62efdb" stroke-width=".65" opacity=".16" fill="none">'+lines+'</svg>';
+  const ring=add(hero,'div','','ring');
+  ring.innerHTML='<svg viewBox="0 0 100 100" fill="none" stroke-width="7"><circle cx="50" cy="50" r="45" stroke="#225353"/><circle cx="50" cy="50" r="45" stroke="#5ef0bf" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>';
+  const circle=ring.querySelector('circle:last-child');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>circle.style.strokeDashoffset=100-(after.score||0)));
+  add(ring,'b',after.score??'—');
+  const copy=add(hero,'div','Quality / 100','scorecopy');
+  add(copy,'small','Before '+before.score);
+  const diff=+(after.score-before.score).toFixed(1);
+  add(copy,'strong',after.score===null?'No rows':(diff>0?'+':'')+diff+' pts');
+  for(const [key,label] of Object.entries({rows:'Total rows',duplicates:'Duplicates',missing:'Missing cells'})){
+    const box=add($('metrics'),'div','','card');
+    const title=add(box,'div','','flex');
+    add(title,'span',label);
+    icon(add(title,'span'),key==='rows'?'table':key);
+    add(box,'b',after[key]);
+    add(box,'small','Before '+before[key]);
+  }
+}
+function updateBars(){
+  const on=id=>$(id).getAttribute('aria-pressed')==='true';
+  document.querySelectorAll('.track').forEach(track=>{
+    track.children[0].hidden=!on('pre');
+    track.children[1].hidden=!on('post');
+  });
+}
+for(const id of ['pre','post']) $(id).onclick=()=>{
+  const enabled=$(id).getAttribute('aria-pressed')==='true';
+  $(id).setAttribute('aria-pressed',String(!enabled));
+  if(enabled) $(id==='pre'?'post':'pre').setAttribute('aria-pressed','true');
+  updateBars();
+};
+function advice(){
+  const {after,header,candidates,changes}=data;
+  const affected=header.filter((_,i)=>after.columns[i]);
+  let title='Review the cleaned rows', text='Check identifiers and amounts before exporting.', target='preview';
+  if(!after.rows){
+    title='No rows left';text='Keep empty cells to retain incomplete records.';target='mode';
+  }else if(after.duplicates){
+    title='Check repeated rows';text='Remove duplicates only if repeated transactions are unintended.';target='dedup';
+  }else if(after.missing){
+    title='Review '+after.missing+' missing '+(after.missing===1?'cell':'cells');
+    text=affected.slice(0,3).join(', ')+(affected.length>3?' and more':'')+'. Keep unknown amounts blank for accurate totals.';
+    target='mode';
+  }else if(changes.filled){
+    title='Check replacement values';text='Filled cells count as complete. Verify that placeholders belong in each column.';target='mode';
+  }else if(candidates.length && !$('measure').value){
+    title='Prepare Excel totals';text='Consider '+header[candidates[0]]+' as a numeric column if it represents a measure.';target='measure';
+  }
+  $('adviceTitle').textContent=title;
+  $('adviceText').textContent=text;
+  $('review').onclick=()=>{
+    $(target).scrollIntoView({block:'center'});
+    $(target).focus({preventScroll:true});
+  };
+}
+let rules={}, current=0, cursor=0;
+function snapshot(){
+  return JSON.stringify({trim:$('trim').checked,dedup:$('dedup').checked,
+    mode:$('mode').value,measure:$('measure').value,fill:$('fill').value,rules});
+}
+let historyList=[snapshot()];
+function historyButtons(){
+  $('undo').disabled=cursor===0;
+  $('redo').disabled=cursor===historyList.length-1;
+}
+function commit(){
+  const state=snapshot();
+  if(historyList[cursor]!==state){
+    historyList.splice(cursor+1);
+    historyList.push(state);
+    if(historyList.length>51)historyList.shift();
+    cursor=historyList.length-1;
+  }
+  historyButtons();
+  run();
+}
+function restore(delta){
+  const saved=JSON.parse(historyList[cursor+=delta]);
+  rules=saved.rules;
+  for(const id of ['trim','dedup'])$(id).checked=saved[id];
+  for(const id of ['fill','mode','measure'])$(id).value=saved[id];
+  $('fill').hidden=saved.mode!=='fill';
+  historyButtons();
+  run();
+}
+$('undo').onclick=()=>restore(-1);
+$('redo').onclick=()=>restore(1);
+$('clearRule').onclick=()=>{delete rules[current];commit()};
+function numericField(i){
+  return data.candidates.includes(i) && ['number','text'].includes(data.details[i].kind);
+}
+for(const id of ['method','check'])$(id).onchange=()=>{
+  const method=['email','phone','date','dmy','mdy'].includes($('check').value)
+    && ['mean','median'].includes($('method').value)?'keep':$('method').value;
+  rules[current]={method,check:$('check').value};
+  commit();
+};
+function studio(){
+  const {details,header,before,after}=data;
+  const total=details.reduce((sum,d)=>sum+d.invalid+d.outliers,0);
+  $('summary').textContent=total+' flags · '+Object.keys(rules).length+' custom rules';
+  const list=$('columns');
+  const offset=list.scrollTop;
+  list.replaceChildren();
+  details.forEach((d,i)=>{
+    const item=add(list,'button','','flex');
+    item.setAttribute('aria-pressed',String(i===current));
+    const label=add(item,'span',header[i]+(rules[i]?' •':''));
+    label.title=header[i];
+    const count=d.invalid+d.outliers;
+    add(item,'small',count?count+' flagged':d.kind,count?'flag':'');
+    item.onclick=()=>{current=i;studio();$('columns').children[i].focus({preventScroll:true})};
+  });
+  list.scrollTop=offset;
+  const d=details[current], setting=rules[current]||{};
+  $('field').textContent=header[current];
+  $('check').value=setting.check||'auto';
+  const select=$('method');
+  select.replaceChildren(new Option('Use sidebar rule','default'),new Option('Keep empty','keep'));
+  if(numericField(current)){
+    select.add(new Option('Mean','mean'));
+    select.add(new Option('Median','median'));
+  }
+  select.add(new Option('Most frequent (mode)','mode'));
+  select.add(new Option('Drop row if blank','drop'));
+  select.value=setting.method||'default';
+  $('stats').replaceChildren();
+  const stats={observed:d.observed,blanks:before.columns[current]+' → '+after.columns[current],...d.stats};
+  for(const [key,value] of Object.entries(stats)){
+    const box=add($('stats'),'div');
+    add(box,'small',key);
+    add(box,'b',value);
+  }
+  const info=[d.filled+' filled',d.invalid+' format flag'+(d.invalid===1?'':'s'),d.outliers+' outlier'+(d.outliers===1?'':'s')];
+  if(d.converted)info.push(d.converted+' dates standardized');
+  if(d.examples.length)info.push('Review rows '+d.examples.join(', '));
+  if(d.note)info.push(d.note);
+  if(['date','dmy','mdy'].includes(d.kind))info.push('Valid dates become YYYY-MM-DD');
+  $('findings').textContent=info.join(' · ');
+}
+$('focus').onchange=()=>run();
+function renderInsights(){
+  const d=data.insights;
+  $('focus').hidden=$('analysisPanel').hidden=!d;
+  $('explain').textContent=d?
+    'Observed values before filling or dropping. Row numbers start at 1 after initial trimming and duplicate removal.':
+    'No numeric measures found. Import a column of plain numbers to analyze its distribution.';
+  if(!d)return;
+  $('focus').replaceChildren(...d.numeric.map(i=>new Option(data.header[i],i)));
+  $('focus').value=String(d.index);
+  $('samples').textContent=d.count+' observed';
+  $('minimum').textContent=d.low;
+  $('maximum').textContent=d.high;
+  const hist=$('histogram');
+  hist.replaceChildren();
+  const max=Math.max(...d.counts);
+  const step=(d.high-d.low)/d.counts.length;
+  const fmt=x=>Number(x.toPrecision(7));
+  const intervals=[];
+  d.counts.forEach((n,i)=>{
+    const bar=add(hist,'button');
+    const title='['+fmt(d.low+i*step)+', '+fmt(d.low+(i+1)*step)+(i===d.counts.length-1?']':')')+' · '+n+' observations';
+    intervals.push(title);
+    bar.title=title;
+    bar.setAttribute('aria-label',title);
+    add(bar,'span',n);
+    add(bar,'i').style.height=Math.max(2,95*n/max)+'px';
+    bar.onmouseenter=bar.onfocus=bar.onclick=()=>{$('interval').textContent=title};
+  });
+  $('interval').textContent=intervals[d.counts.indexOf(max)];
+  $('flagCount').textContent=d.trained?d.flagged+' flagged':'Skipped';
+  $('anomalies').replaceChildren();
+  if(!d.trained)add($('anomalies'),'p','Needs at least 8 observed values with variation.');
+  else if(!d.flagged)add($('anomalies'),'p','No scores reached the review threshold.');
+  for(const example of d.examples){
+    const row=add($('anomalies'),'div','','flex');
+    add(row,'small','Row '+example.row);
+    add(row,'b',example.value);
+    add(row,'span',example.score.toFixed(3),'flag');
+  }
+  const pairs=$('pairs');
+  pairs.replaceChildren();
+  if(!d.pairs.length)add(pairs,'p','Add a second numeric column to compare measures.');
+  for(const pair of d.pairs){
+    const row=add(pairs,'div','','pair');
+    add(row,'span',data.header[pair.index]).title=data.header[pair.index];
+    const axis=add(row,'div','','axis');
+    const fill=add(axis,'i');
+    const r=pair.r??0;
+    fill.style.width=Math.abs(r)*50+'%';
+    fill.style.left=50+Math.min(0,r)*50+'%';
+    fill.style.background=r<0?'var(--sky)':'var(--mint)';
+    add(row,'b',pair.r===null?'N/A':r.toFixed(3));
+    add(row,'small','n = '+pair.n);
+  }
+  const i=d.index, name=data.header[i], detail=data.details[i];
+  const missing=data.before.columns[i]>0 && detail.method==='keep' && data.after.columns[i]>0;
+  $('smart').disabled=!missing;
+  $('proposal').textContent=missing?'Fill gaps in '+name+' with '+detail.stats.median:'Review '+name;
+  $('reason').textContent=missing?
+    'Smart Clean applies the observed median only to blanks in this column. Duplicate rules still apply. Use Undo to revert.':
+    d.flagged?'Check unusual values against the source before making edits.':
+    'No unhandled blanks. Review the distribution before exporting.';
+}
+$('smart').onclick=()=>{
+  const i=data.insights.index;
+  rules[i]={...rules[i],method:'median'};
+  current=i;
+  commit();
+};
+run();

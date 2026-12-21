@@ -1,0 +1,13 @@
+Order ID,Customer,City,Channel,Amount
+001, Aditi ,Pune,Online,1200
+002,Rohan,Mumbai,Store,800
+003,Neha,,Online,1500
+004,Arjun,Pune,Store,
+002,Rohan,Mumbai,Store,800
+005, Mira,Nashik,,920
+006,Kabir,Pune,Online,1400
+007,Priya,Delhi,Store,720
+008,Ishan,,Online,650
+009,Sana ,Mumbai,Store,1050
+010,Ravi,Delhi,Online,1320
+006,Kabir,Pune,Online,1400

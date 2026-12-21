@@ -1,0 +1,9 @@
+Order ID,City,Amount,Email,Phone,Date
+001,Pune,120,one@example.org,+12025550101,2026/01/13
+002,Pune,130,two@example.org,+12025550102,2026-01-14
+003,,140,three@example.org,123,15/01/2026
+004,Delhi,,four@example.org,+12025550104,2026-01-16
+005,Mumbai,110,bad-address,+12025550105,2026-01-17
+006,Pune,9000,six@example.org,+12025550106,2026-01-18
+007,Delhi,150,seven@example.org,+12025550107,2026-02-30
+008,Pune,125,eight@example.org,+12025550108,2026-01-20

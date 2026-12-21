@@ -1,0 +1,97 @@
+# Copyright 2026 Amit Kumar Singh
+# SPDX-License-Identifier: Apache-2.0
+"""Bounded imports and deterministic, case-sensitive table cleaning."""
+import re
+import csv
+import io
+from zipfile import ZipFile
+
+from openpyxl import load_workbook
+
+
+def read_table(data, name):
+    if name.lower().endswith('.csv'):
+        stream = io.StringIO(data.decode('utf-8-sig'), newline='')
+        return collect(csv.reader(stream, strict=True))
+    if not name.lower().endswith('.xlsx'):
+        raise ValueError('Choose a CSV or XLSX file.')
+    with ZipFile(io.BytesIO(data)) as archive:
+        if sum(item.file_size for item in archive.infolist()) > 24 * 1024**2:
+            raise ValueError('Workbook expands beyond 24 MiB.')
+    book = load_workbook(io.BytesIO(data), read_only=True, keep_links=False)
+    try:
+        sheet = book.worksheets[0]
+        if (sheet.max_column or 0) > 100:
+            raise ValueError('Maximum 100 columns.')
+        def records():
+            for row in sheet.rows:
+                if any(c.data_type == 'f' for c in row):
+                    raise ValueError('Paste formulas as values before importing.')
+                yield ['' if c.value is None else str(c.value) for c in row]
+        return collect(records())
+    finally:
+        book.close()
+
+
+def collect(records):
+    header = [x.strip() for x in next(records, [])]
+    width = len(header)
+    if not 1 <= width <= 100 or not all(header) or len(set(header)) != width:
+        raise ValueError('Use 1–100 unique, nonempty column names.')
+    rows = []
+    for row in records:
+        if not row:
+            continue
+        if len(row) != width:
+            raise ValueError(f'Record {len(rows)+2} needs {width} fields.')
+        if len(rows) >= min(20000, 200000 // width):
+            raise ValueError('Limit exceeded. Split into 20,000 rows or 200,000 cells.')
+        rows.append(row)
+    if not rows:
+        raise ValueError('Include at least one data row.')
+    return header, rows
+
+
+def profile(rows, width):
+    missing = [sum(not r[i].strip() for r in rows) for i in range(width)]
+    duplicates = len(rows) - len(set(map(tuple, rows)))
+    score = 100 * (1 - sum(missing)/(width*len(rows))) * (1 - duplicates/len(rows)) if rows else None
+    return dict(rows=len(rows), missing=sum(missing), columns=missing,
+                duplicates=duplicates, score=round(score, 1) if rows else None)
+
+
+def clean(rows, trim=True, dedup=True, mode='keep', fill='Unknown', measure=None):
+    if mode not in ('keep', 'fill', 'drop') or (mode == 'fill' and not fill.strip()):
+        raise ValueError('Choose a valid missing value strategy and replacement.')
+    output, seen = [], set()
+    changes = dict(trimmed=0, filled=0, incomplete=0, repeated=0)
+    for original in rows:
+        row = [x.strip() if trim else x for x in original]
+        changes['trimmed'] += sum(a != b for a, b in zip(row, original))
+        if mode == 'drop' and any(not x.strip() for x in row):
+            changes['incomplete'] += 1
+            continue
+        if mode == 'fill':
+            for i, value in enumerate(row):
+                if not value.strip() and i != measure:
+                    row[i] = fill.strip()
+                    changes['filled'] += 1
+        if dedup and tuple(row) in seen:
+            changes['repeated'] += 1
+            continue
+        seen.add(tuple(row))
+        output.append(row)
+    return output, changes
+
+
+def measures(header, rows):
+    """Conservative candidates for optional numeric Excel export."""
+    result = []
+    for index, name in enumerate(header):
+        if re.search(r'(^|[^a-z])(id|zip|pin|code|phone|mobile|sku|year)($|[^a-z])', name.lower()):
+            continue
+        values = [r[index].strip() for r in rows if r[index].strip()]
+        if values and all(len(v) <= 16 and sum(c.isdigit() for c in v) <= 15
+                          and re.fullmatch(r'-?(0|[1-9][0-9]*)(\.[0-9]+)?', v) for v in values):
+            result.append(index)
+    return result

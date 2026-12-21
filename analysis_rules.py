@@ -1,0 +1,131 @@
+# Copyright 2026 Amit Kumar Singh
+# SPDX-License-Identifier: Apache-2.0
+"""Local column rules. Derived statistics use observed values before imputation."""
+import json
+import re
+from collections import Counter
+from datetime import datetime
+from decimal import Decimal
+from statistics import mean, median, quantiles
+from engine import clean
+from insights import inspect_columns
+
+
+def category(name, numeric):
+    key = name.lower().replace('-', '')
+    if 'email' in key:
+        return 'email'
+    if any(word in key for word in ('phone', 'mobile', 'telephone')):
+        return 'phone'
+    if re.search(r'(^|[^a-z])(date|dob)($|[^a-z])', key):
+        return 'date'
+    return 'number' if numeric else 'text'
+
+
+def normalized(value, check):
+    text = value.strip()
+    if not text:
+        return value, True
+    if check == 'email':
+        valid = re.fullmatch(r'[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+', text)
+        return value, bool(valid)
+    if check == 'phone':
+        digits = re.sub(r'[ ()\-.]', '', text)
+        return value, bool(re.fullmatch(r'\+?[0-9]{7,15}', digits))
+    if check in ('date','dmy','mdy'):
+        formats = ['%Y-%m-%d', '%Y-%m-%d 00:00:00']
+        if check != 'date':
+            formats.append('%d-%m-%Y' if check == 'dmy' else '%m-%d-%Y')
+        for fmt in formats:
+            try:
+                return datetime.strptime(text.replace('/', '-').replace('.', '-'), fmt).date().isoformat(), True
+            except ValueError:
+                pass
+        return value, False
+    return value, True
+
+
+def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded, selected=None):
+    rules = json.loads(encoded)
+    if not isinstance(rules, dict) or len(rules) > len(header):
+        raise ValueError('Invalid column rules.')
+    if mode not in ('keep','fill','drop') or (mode == 'fill' and not fill.strip()):
+        raise ValueError('Enter a replacement value.')
+    work, changes = clean(rows, trim, dedup)
+    observed_rows = work.copy()
+    work = [row.copy() for row in work]
+    details = []
+    drop = set()
+    for i, name in enumerate(header):
+        opts = rules.get(str(i), {})
+        if not isinstance(opts, dict):
+            raise ValueError('Invalid column settings.')
+        kind = category(name, i in candidates)
+        check = opts.get('check', 'auto')
+        if check == 'auto':
+            check = kind
+        method = opts.get('method', 'default')
+        if method == 'default':
+            method = 'keep' if i == measure and mode == 'fill' else mode
+        if check not in ('email','phone','text','date','dmy','mdy','number'):
+            raise ValueError('Choose a valid format.')
+        if method not in ('mean','median','mode','keep','drop','fill'):
+            raise ValueError('Choose a valid missing value rule.')
+        if method in ('mean','median') and i not in candidates:
+            raise ValueError('Mean and median require a numeric column.')
+        invalid, blanks, values, converted = [], [], [], 0
+        for j, row in enumerate(work):
+            old = row[i]
+            if not old.strip():
+                blanks.append(j)
+                continue
+            value, valid = normalized(old, check)
+            if not valid:
+                invalid.append(j+1)
+            converted += int(value != old)
+            row[i] = value
+            values.append(value)
+        numeric = i in candidates and check not in ('phone','email','date','dmy','mdy')
+        stats, extremes = {}, []
+        if numeric:
+            nums = list(map(Decimal, values))
+            stats = dict(min=str(min(nums)), max=str(max(nums)),
+                         mean=format(round(mean(nums),4),'f').rstrip('0').rstrip('.'),
+                         median=str(median(nums)))
+            if len(nums) >= 4:
+                low, _, high = quantiles(nums, n=4, method='inclusive')
+                margin = (high-low)*Decimal('1.5')
+                extremes = [j+1 for j,r in enumerate(work) if r[i].strip()
+                            and not low-margin <= Decimal(r[i]) <= high+margin]
+        replacement = None
+        note = ''
+        if blanks:
+            if method == 'drop':
+                drop.update(blanks)
+            elif method == 'fill':
+                replacement = fill.strip()
+            elif method in ('mean','median'):
+                if not numeric:
+                    raise ValueError('Select Auto or Text for numeric calculations.')
+                replacement = stats[method]
+            elif method == 'mode':
+                counts = Counter(values).most_common(2)
+                if counts and (len(counts)==1 or counts[0][1]>counts[1][1]):
+                    replacement = counts[0][0]
+                else:
+                    note = 'No unique mode. Blanks kept.'
+        if replacement is not None:
+            for j in blanks:
+                work[j][i] = replacement
+            changes['filled'] += len(blanks)
+        details.append(dict(kind=check, method=method, invalid=len(invalid), outliers=len(extremes),
+                            examples=sorted(set(invalid+extremes))[:8], stats=stats,
+                            converted=converted, observed=len(values), note=note,
+                            filled=len(blanks) if replacement is not None else 0))
+    output = [r for j,r in enumerate(work) if j not in drop]
+    changes['incomplete'] = len(drop)
+    if dedup:
+        output, final = clean(output, False, True)
+        changes['repeated'] += final['repeated']
+    numeric = [i for i,d in enumerate(details) if d['stats']]
+    return output, changes, details, inspect_columns(observed_rows, numeric, selected)
