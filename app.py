@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import csv
 import io
+import json
 import threading
 import webbrowser
 from pathlib import Path
@@ -11,6 +12,7 @@ from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from quality_pdf import report
 from analysis_rules import analyze
+from recipes import validate_recipe, parse_recipe, MAX_RECIPE_BYTES
 from werkzeug.serving import make_server
 
 from engine import measures, clean, profile, read_table
@@ -81,17 +83,26 @@ def process():
         if len(data) > 5 * 1024**2:
             raise ValueError('Choose a file up to 5 MiB.')
         header, rows = read_table(data, name)
-        trim, dedup = opts.get('trim') == '1', opts.get('dedup') == '1'
-        mode = opts.get('mode', 'keep')
         candidates = measures(header, rows)
-        selected = opts.get('measure', '')
-        measure = int(selected) if selected else None
-        if measure is not None and measure not in candidates:
-            raise ValueError('Select a valid numeric column.')
+        recipe = opts.get('recipe')
+        if recipe is not None:
+            settings = parse_recipe(recipe, header, candidates)
+        else:
+            settings = dict(trim=opts.get('trim') == '1', dedup=opts.get('dedup') == '1',
+                            mode=opts.get('mode', 'keep'), fill=opts.get('fill', 'Unknown'),
+                            measure=opts.get('measure', ''), rules=json.loads(opts.get('rules', '{}')))
+            validate_recipe(dict(version=1, header=header, settings=settings), header, candidates)
+        trim, dedup, mode = settings['trim'], settings['dedup'], settings['mode']
+        measure = int(settings['measure']) if settings['measure'] else None
         result, changes, details, insights = analyze(header, rows, candidates, trim, dedup, mode,
-                                           opts.get('fill', 'Unknown'), measure, opts.get('rules', '{}'), int(opts.get('focus') or -1))
+                                           settings['fill'], measure, json.dumps(settings['rules']), int(opts.get('focus') or -1))
         before, after = [profile(table, len(header)) for table in (rows, result)]
         kind = opts.get('kind')
+        if kind == 'recipe':
+            payload = json.dumps(dict(version=1, header=header, settings=settings), ensure_ascii=False, indent=2).encode('utf-8')
+            if len(payload) > MAX_RECIPE_BYTES:
+                raise ValueError('Recipe exceeds 64 KiB.')
+            return send_file(io.BytesIO(payload), mimetype='application/json', download_name='cleaning-recipe.json', as_attachment=True)
         if kind == 'pdf':
             return send_file(report(before, after, changes, mode, trim, dedup, header, details, insights), download_name='quality.pdf', as_attachment=True)
         if kind in ('csv', 'xlsx'):
@@ -101,7 +112,7 @@ def process():
                 raise ValueError('Long cell. Export CSV instead.')
             return send_file(export(header, result, kind, measure), download_name='cleaned.'+kind, as_attachment=True)
         return dict(insights=insights, details=details, candidates=candidates, header=header, before=before, after=after, changes=changes,
-                    raw=rows[:50], cleaned=result[:50])
+                    raw=rows[:50], cleaned=result[:50], settings=settings)
     except (UnicodeError, csv.Error):
         return {'error': 'Use a valid comma-separated UTF-8 CSV.'}, 400
     except ValueError as exc:

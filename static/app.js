@@ -54,7 +54,7 @@ function render() {
   preview();
 }
 
-async function run(kind = '') {
+async function run(kind = '', recipe = null) {
   clearTimeout(timer);
   const ticket = ++version;
   const body = new FormData();
@@ -65,9 +65,11 @@ async function run(kind = '') {
   body.append('kind',kind);
   body.append('focus',$('focus').value);
   body.append('rules',JSON.stringify(rules));
+  if (recipe !== null) body.append('recipe', recipe);
   const buttons = document.querySelectorAll('[data-kind]');
   buttons.forEach(b => b.disabled = true);
   $('smart').disabled=true;
+  $('loadRecipe').disabled=true;
   $('status').textContent = 'Processing locally…';
   try {
     const res = await fetch('/process',{method:'POST',body,headers:{'X-Local':'1'}});
@@ -75,24 +77,35 @@ async function run(kind = '') {
     const result = kind ? await res.blob() : await res.json();
     if (ticket !== version) return;
     if (kind) {
-      renderInsights();
+      if (data) renderInsights();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(result);
-      a.download = kind === 'pdf' ? 'quality.pdf' : 'cleaned.'+kind;
+      a.download = kind === 'pdf' ? 'quality.pdf' : kind === 'recipe' ? 'cleaning-recipe.json' : 'cleaned.'+kind;
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     } else {
       data = result;
+      if (recipe !== null) {
+        const settings = result.settings;
+        $('measure').replaceChildren(new Option('Keep all as text',''), ...result.candidates.map(i=>new Option(result.header[i],String(i))));
+        applySettings(settings);
+        remember();
+      }
       document.querySelector('article').hidden = false;
       render();
     }
-    $('status').textContent = data.after.rows ? '' : 'No rows left. Change the cleaning rules.';
-    buttons.forEach(b => b.disabled = !data.after.rows && b.dataset.kind !== 'pdf');
+    $('status').textContent = recipe !== null ? 'Recipe applied. Review the result before exporting.' : data.after.rows ? '' : 'No rows left. Change the cleaning rules.';
+    buttons.forEach(b => b.disabled = !data.after.rows && !['pdf','recipe'].includes(b.dataset.kind));
+    $('loadRecipe').disabled=false;
   } catch (err) {
     if (ticket !== version) return;
     $('status').textContent = err.message;
-    if (!kind) document.querySelector('article').hidden = true;
-    else buttons.forEach(b=>b.disabled=false);
+    if (!kind && recipe === null) document.querySelector('article').hidden = true;
+    else if (data) {
+      buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe'].includes(b.dataset.kind));
+      $('loadRecipe').disabled=false;
+      renderInsights();
+    }
   }
 }
 
@@ -131,6 +144,7 @@ $('fill').oninput = () => {
   document.querySelectorAll('[data-kind]').forEach(b=>b.disabled=true);
   ++version;
   $('smart').disabled=true;
+  $('loadRecipe').disabled=true;
   timer = setTimeout(commit,350);
 };
 $('reset').onclick=()=>{defaults();commit()};
@@ -142,6 +156,18 @@ function defaults(){
   $('measure').value = '';
 }
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>run(b.dataset.kind));
+$('loadRecipe').onclick=()=>$('recipeFile').click();
+$('recipeFile').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  if(file.size>65536){$('status').textContent='Recipe exceeds 64 KiB.';return}
+  const ticket=version;
+  try{
+    const encoded=await file.text();
+    if(ticket===version)run('',encoded);
+  }catch(err){$('status').textContent='Could not read recipe.'}
+};
 
 const paths = {
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -252,7 +278,7 @@ function historyButtons(){
   $('undo').disabled=cursor===0;
   $('redo').disabled=cursor===historyList.length-1;
 }
-function commit(){
+function remember(){
   const state=snapshot();
   if(historyList[cursor]!==state){
     historyList.splice(cursor+1);
@@ -261,16 +287,19 @@ function commit(){
     cursor=historyList.length-1;
   }
   historyButtons();
-  run();
 }
+function commit(){remember();run()}
 function restore(delta){
   const saved=JSON.parse(historyList[cursor+=delta]);
+  applySettings(saved);
+  historyButtons();
+  run();
+}
+function applySettings(saved){
   rules=saved.rules;
   for(const id of ['trim','dedup'])$(id).checked=saved[id];
   for(const id of ['fill','mode','measure'])$(id).value=saved[id];
   $('fill').hidden=saved.mode!=='fill';
-  historyButtons();
-  run();
 }
 $('undo').onclick=()=>restore(-1);
 $('redo').onclick=()=>restore(1);

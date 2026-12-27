@@ -3,10 +3,11 @@
 from playwright.sync_api import sync_playwright
 from app import app,make_server,read_table
 import threading
+import os
 server=make_server('127.0.0.1',0,app)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
- b=p.chromium.launch(headless=True)
+ b=p.chromium.launch(headless=True, executable_path=os.environ.get("CHROMIUM_PATH") or None, args=["--no-sandbox"] if os.environ.get("CHROMIUM_PATH") else [])
  page=b.new_page(viewport={'width':1360,'height':970})
  page.set_default_timeout(5000)
  errors=[]
@@ -42,6 +43,21 @@ with sync_playwright() as p:
   else:
    rows=read_table(path.read_bytes(),'data.'+kind)[1]
    assert len(rows)==10 and rows[2][2]=='Unknown'
+ # Reuse the saved fill rule, undo it, and reject a mismatched schema.
+ with page.expect_download() as dl: page.click('[data-kind=recipe]')
+ recipe = dl.value.path().read_bytes()
+ page.click('#reset')
+ page.wait_for_selector('#metrics b:text-is("92")')
+ page.set_input_files('#recipeFile', {'name':'recipe.json','mimeType':'application/json','buffer':recipe})
+ page.wait_for_selector('#status:text("Recipe applied")')
+ assert page.locator('#mode').input_value()=='fill'
+ assert page.locator('#metrics b').first.inner_text()=='100'
+ page.click('#undo')
+ page.wait_for_selector('#metrics b:text-is("92")')
+ page.set_input_files('#recipeFile', {'name':'broken.json','mimeType':'application/json','buffer':b'{}'})
+ page.wait_for_selector('#status:text("Invalid cleaning recipe")')
+ assert page.locator('#metrics b').first.inner_text()=='92'
+ assert page.locator('[data-kind=csv]').is_enabled()
  page.select_option('#mode','drop')
  page.wait_for_selector('#metrics b:text-is("6")')
  page.click('#reset')

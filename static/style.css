@@ -154,3 +154,5 @@ h3{font-size:14px;margin:0}
 .credit a{padding:2px 0;margin:0;color:#5debc4;width:fit-content}
 .credit a:hover{text-decoration:underline;background:none}
 .light .credit,.light .credit a{color:#25615b}
+.recipe-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.recipe-actions button{flex:1;white-space:nowrap}
