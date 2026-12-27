@@ -31,9 +31,9 @@ with sync_playwright() as p:
   with page.expect_response('**/process') as res: page.set_input_files('#file','samples/orders.'+ext)
   assert res.value.ok
   page.click('#raw')
-  assert page.locator('tr').count()==13
+  assert page.locator('#table tr').count()==13
   page.click('#cleaned')
-  assert page.locator('tr').count()==11
+  assert page.locator('#table tr').count()==11
  page.select_option('#mode','fill')
  page.wait_for_selector('#metrics b:text-is("100")')
  for kind in ['pdf','csv','xlsx']:

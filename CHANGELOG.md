@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 — local data profiling
+
+- Compare exact nonblank, missing, distinct and single-occurrence counts for every column before and after cleaning.
+- Inspect the five most frequent values and completeness with bounded display lengths.
+- Review prioritized, rule-based recommendations for gaps, whitespace and constant or unique fields without automatic mutations.
+- Link each column directly to Column studio for undoable cleaning.
+- Skip ML training and profiling for CSV, Excel, recipe and preview requests; PDF retains existing insights.
+- Add regression tests, browser smoke test and reproducible 200,000-cell synthetic benchmark.
+
 ## 0.7.0 — web demonstration
 
 - Add an interactive, dependency-free browser demo based on the bundled synthetic datasets.

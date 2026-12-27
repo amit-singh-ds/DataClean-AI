@@ -132,6 +132,7 @@ function render() {
   updateBars();
   renderInsights();
   studio();
+  renderProfile();
   advice();
   resetPreview();
 }
@@ -147,6 +148,7 @@ async function run(kind = '', recipe = null) {
   buttons.forEach(b => b.disabled = true);
   $('smart').disabled=true;
   $('loadRecipe').disabled=true;
+  $('profileAdvice').querySelectorAll('button').forEach(b=>b.disabled=true);
   $('status').textContent = 'Processing locally…';
   try {
     const res = await fetch('/process',{method:'POST',body,headers:{'X-Local':'1'}});
@@ -154,7 +156,7 @@ async function run(kind = '', recipe = null) {
     const result = kind ? await res.blob() : await res.json();
     if (ticket !== version) return;
     if (kind) {
-      if (data) renderInsights();
+      if (data) {renderInsights();renderProfile();}
       const a = document.createElement('a');
       a.href = URL.createObjectURL(result);
       a.download = kind === 'pdf' ? 'quality.pdf' : kind === 'recipe' ? 'cleaning-recipe.json' : 'cleaned.'+kind;
@@ -184,6 +186,7 @@ async function run(kind = '', recipe = null) {
       buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe'].includes(b.dataset.kind));
       $('loadRecipe').disabled=false;
       renderInsights();
+      renderProfile();
       setPreviewBusy(false);
     }
   }
@@ -194,6 +197,8 @@ function load(file, demo=false) {
   $('focus').replaceChildren();
   if(demo)$('focus').add(new Option('Amount','2'));
   current=0;
+  profileColumn=0;
+  profileView='cleaned';
   historyList=[snapshot()];
   cursor=0;
   historyButtons();
@@ -233,6 +238,7 @@ $('fill').oninput = () => {
   setPreviewBusy(true);
   $('smart').disabled=true;
   $('loadRecipe').disabled=true;
+  $('profileAdvice').querySelectorAll('button').forEach(b=>b.disabled=true);
   timer = setTimeout(commit,350);
 };
 $('reset').onclick=()=>{defaults();commit()};
@@ -332,6 +338,54 @@ for(const id of ['pre','post']) $(id).onclick=()=>{
   if(enabled) $(id==='pre'?'post':'pre').setAttribute('aria-pressed','true');
   updateBars();
 };
+let profileView='cleaned', profileColumn=0;
+function renderProfile(){
+  const cols=data.profiling[profileView], table=$('profileTable');
+  profileColumn=Math.min(profileColumn,cols.length-1);
+  for(const [id,key] of [['profileRaw','raw'],['profileCleaned','cleaned']]){
+    $(id).classList.toggle('active',key===profileView);
+    $(id).setAttribute('aria-pressed',String(key===profileView));
+  }
+  const metrics=$('profileMetrics');metrics.replaceChildren();
+  for(const [label,value] of [['Columns',cols.length],['With missing values',cols.filter(c=>c.missing).length],['Constant columns',cols.filter(c=>c.distinct===1&&c.present>=2).length],['All observed values unique',cols.filter(c=>c.present>=5&&c.unique===c.present).length]]){
+    const box=add(metrics,'div','','profile-stat');add(box,'small',label);add(box,'b',value);
+  }
+  table.replaceChildren();
+  const head=add(table,'thead'), tr=add(head,'tr');
+  for(const label of ['Column','Nonblank','Missing','Completeness','Distinct','Single-occurrence'])add(tr,'th',label);
+  const body=add(table,'tbody');
+  cols.forEach((c,i)=>{
+    const row=add(body,'tr');
+    const name=add(add(row,'td'),'button',data.header[i],'profile-column');
+    name.title=data.header[i];name.setAttribute('aria-pressed',String(i===profileColumn));
+    name.onclick=()=>{profileColumn=i;renderProfile();$('profileTable').querySelectorAll('button')[i].focus({preventScroll:true})};
+    for(const n of [c.present,c.missing])add(row,'td',n);
+    const cell=add(row,'td',c.completeness===null?'N/A':c.completeness+'%');
+    if(c.completeness!==null){const track=add(cell,'div','','profile-track');add(track,'i').style.width=c.completeness+'%'}
+    add(row,'td',c.distinct);add(row,'td',c.unique);
+  });
+  const c=cols[profileColumn], freq=$('profileFrequency');freq.replaceChildren();
+  $('profileField').textContent=data.header[profileColumn];
+  if(!c.frequent.length)add(freq,'p','No observed values.');
+  else for(const item of c.frequent){
+    const row=add(freq,'div','','profile-frequency');
+    const value=add(row,'span',item.value+(item.truncated?'…':''));value.title=value.textContent;
+    const track=add(row,'div','','profile-track');add(track,'i').style.width=(100*item.count/c.present)+'%';
+    add(row,'b',item.count);
+  }
+  const advice=$('profileAdvice');advice.replaceChildren();
+  // Recommendations always refer to the current cleaned result.
+  const items=data.profiling.recommendations.filter(r=>r.index===profileColumn);
+  if(!items.length)add(advice,'p','No profile-based suggestions for this column. Verify business accuracy separately.');
+  else for(const item of items){
+    const box=add(advice,'div','','profile-tip '+item.priority);
+    add(box,'b',item.title);add(box,'p',item.reason);
+  }
+  const button=add(advice,'button','Review in Column studio');
+  button.onclick=()=>{current=profileColumn;studio();$('audit').scrollIntoView({block:'start'});$('check').focus({preventScroll:true})};
+}
+$('profileRaw').onclick=()=>{if(data){profileView='raw';renderProfile()}};
+$('profileCleaned').onclick=()=>{if(data){profileView='cleaned';renderProfile()}};
 function advice(){
   const {after,header,candidates,changes}=data;
   const affected=header.filter((_,i)=>after.columns[i]);

@@ -14,6 +14,7 @@ from quality_pdf import report
 from analysis_rules import analyze
 from recipes import validate_recipe, parse_recipe, MAX_RECIPE_BYTES
 from table_preview import preview_page
+from profiling import column_profiles, recommendations
 from werkzeug.serving import make_server
 
 from engine import measures, clean, profile, read_table
@@ -103,7 +104,7 @@ def process():
         trim, dedup, mode = settings['trim'], settings['dedup'], settings['mode']
         measure = int(settings['measure']) if settings['measure'] else None
         result, changes, details, insights = analyze(header, rows, candidates, trim, dedup, mode,
-                                           settings['fill'], measure, json.dumps(settings['rules']), int(opts.get('focus') or -1), include_insights=kind != 'preview')
+                                           settings['fill'], measure, json.dumps(settings['rules']), int(opts.get('focus') or -1), include_insights=kind in (None, '', 'pdf'))
         if kind == 'preview':
             return preview_page(header, result, candidates, settings['rules'], opts)
         before, after = [profile(table, len(header)) for table in (rows, result)]
@@ -120,7 +121,11 @@ def process():
             if kind == 'xlsx' and any(len(s)>32767 for r in [header,*result] for s in r):
                 raise ValueError('Long cell. Export CSV instead.')
             return send_file(export(header, result, kind, measure), download_name='cleaned.'+kind, as_attachment=True)
-        return dict(insights=insights, details=details, candidates=candidates, header=header, before=before, after=after, changes=changes,
+        raw_profile = column_profiles(rows, len(header))
+        cleaned_profile = column_profiles(result, len(header))
+        return dict(profiling=dict(raw=raw_profile, cleaned=cleaned_profile,
+                                   recommendations=recommendations(cleaned_profile, candidates)),
+                    insights=insights, details=details, candidates=candidates, header=header, before=before, after=after, changes=changes,
                     raw=rows[:50], cleaned=result[:50], settings=settings)
     except (UnicodeError, csv.Error):
         return {'error': 'Use a valid comma-separated UTF-8 CSV.'}, 400
