@@ -26,6 +26,8 @@ def normalized(value, check):
     text = value.strip()
     if not text:
         return value, True
+    if check == 'number':
+        return value, bool(re.fullmatch(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)', text))
     if check == 'email':
         valid = re.fullmatch(r'[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+', text)
         return value, bool(valid)
@@ -45,7 +47,7 @@ def normalized(value, check):
     return value, True
 
 
-def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded, selected=None):
+def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded, selected=None, include_insights=True):
     rules = json.loads(encoded)
     if not isinstance(rules, dict) or len(rules) > len(header):
         raise ValueError('Invalid column rules.')
@@ -128,4 +130,4 @@ def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded,
         output, final = clean(output, False, True)
         changes['repeated'] += final['repeated']
     numeric = [i for i,d in enumerate(details) if d['stats']]
-    return output, changes, details, inspect_columns(observed_rows, numeric, selected)
+    return output, changes, details, inspect_columns(observed_rows, numeric, selected) if include_insights else None

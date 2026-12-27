@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.6.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.7.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Apache License 2.0](LICENSE)
 
@@ -29,6 +29,16 @@ python app.py
 ```
 
 The browser opens a random loopback port. Stop with Ctrl+C. Use only on your own machine with trusted files. No database or cloud upload. Browser downloads and temporary files may persist locally. Do not expose this development server to a network.
+
+## Review the full dataset · 0.7.0
+
+![Data review showing missing-value filter on 133 synthetic monthly orders](docs/dataset-review.png)
+
+Open Data preview to inspect any page of the original or cleaned table. Search by case-insensitive text or number substrings across all columns or a selected column. Combine search with a review filter for missing cells, duplicate-group members, or invalid field formats. Use Previous/Next to navigate 50 rows at a time. The row numbers are one-based positions within the currently selected Before or After table, so they can change when cleaning removes rows.
+
+For mixed numeric fields, select **Number · decimal** in Column studio to flag values that are not plain decimal strings (currency symbols and grouping separators are not accepted). Empty cells are handled separately. Like email, phone and date checks, these are syntax checks and do not establish factual accuracy. Choose **With invalid formats** to review affected rows, including invalid replacement values in the After table.
+
+Preview filters never remove data and do not alter exports or the quality score. Duplicate-group review includes every member of an exactly matching row group. It differs from the dashboard duplicate count, which counts extra copies only. Preview requests are processed locally without keeping a cached dataset on the server. Cleaned-page requests recompute the cleaning rules and skip model training; this trades a little repeated processing for bounded memory and privacy.
 
 ## Reuse cleaning recipes · 0.6.0
 
@@ -98,7 +108,7 @@ Under Numeric column select Amount before exporting the sample. The local rule s
 ## Scope and limits
 
 - UTF-8 comma-separated CSV with optional BOM, or first worksheet of XLSX. Blank CSV lines are skipped. Use unique, nonblank headers and rectangular data. No XLS, macros or formula processing. Paste formulas as values first.
-- 5 MiB input, 24 MiB expanded workbook, 100 columns, 20,000 data rows and 200,000 data cells, whichever comes first. Preview shows up to 50 rows per table. Column bars use the original row count as a common scale. These caps target modest hardware. Memory usage varies by file.
+- 5 MiB input, 24 MiB expanded workbook, 100 columns, 20,000 data rows and 200,000 data cells, whichever comes first. Preview shows up to 50 rows per page and searches all imported rows. Column bars use the original row count as a common scale. These caps target modest hardware. Memory usage varies by file.
 - Values are processed as text. Workbook styles, types, formatting and other sheets are discarded. Store IDs as text before import. Excel output defaults to text cells. Convert numeric measures explicitly before calculating. CSV prefixes an apostrophe to nonnumeric values starting with =, +, - or @ after whitespace. Prefer XLSX to preserve literal strings. Inspect results before opening in other software.
 - engine.py handles parsing, cleaning and scoring. app.py serves the local API and creates exports. static/ uses plain browser JavaScript and CSS. No bundler.
 
