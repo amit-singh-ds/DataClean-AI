@@ -8,6 +8,10 @@ Clean CSV and Excel files locally, compare changes and export an audit report. D
 
 ![DataClean AI showing the quality score, missing cells and cleaning activity](docs/dashboard.png)
 
+## Help test DataClean AI
+
+Try the sample demo in your browser, or test the full offline application with synthetic data. Share reproducible bugs, usability feedback or a workflow suggestion in the [community testing thread](https://github.com/amit-singh-ds/DataClean-AI/issues/5). Honest feedback is welcome; no star or fork is required.
+
 ## Interactive browser demo
 
 [**Try the live browser demo**](https://amit-singh-ds.github.io/DataClean-AI/) · [Watch/download the full application walkthrough (MP4)](docs/DataClean-AI-v0.8.0-Demo.mp4)
