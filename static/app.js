@@ -10,19 +10,101 @@ function add(parent, tag, value = '', css = '') {
   return el;
 }
 
-function preview() {
-  for (const id of ['raw','cleaned']) $(id).classList.toggle('active', id === view);
-  const table = $('table');
+let previewData, previewSpec={query:'',column:'',filter:'all'}, previewSeq=0, previewAbort, previewBusy=false;
+
+function cancelPreview(){
+  ++previewSeq;
+  if(previewAbort)previewAbort.abort();
+  previewAbort=null;
+}
+function setPreviewBusy(busy){
+  previewBusy=busy;
+  for(const id of ['rowQuery','rowColumn','rowFilter','applyPreview','clearPreview','raw','cleaned'])$(id).disabled=busy;
+  $('prevPage').disabled=busy || !previewData || previewData.page<=1;
+  $('nextPage').disabled=busy || !previewData || previewData.page>=previewData.pages;
+}
+function defaultPreview(){
+  const count=(view==='raw'?data.before:data.after).rows;
+  return {rows:data[view],row_numbers:data[view].map((_,i)=>i+1),total:count,source_rows:count,page:1,pages:Math.max(1,Math.ceil(count/50)),page_size:50};
+}
+function resetPreview(){
+  previewSpec={query:'',column:'',filter:'all'};
+  $('rowQuery').value='';
+  $('rowColumn').replaceChildren(new Option('All columns',''),...data.header.map((h,i)=>new Option(h,String(i))));
+  $('rowFilter').value='all';
+  $('previewStatus').textContent='';
+  previewData=defaultPreview();
+  preview();
+}
+function preview(){
+  for(const id of ['raw','cleaned'])$(id).classList.toggle('active',id===view);
+  const table=$('table');
   table.replaceChildren();
-  $('caption').textContent = 'First ' + data[view].length + ' rows · ' + data.header.length + ' columns';
-  for (const [index,row] of [data.header,...data[view]].entries()) {
-    const tr = add(table,'tr');
-    for (const value of row) {
-      const cell = add(tr,index ? 'td':'th',value.trim() ? value : 'Missing',value.trim() ? '' : 'empty');
-      cell.title = value;
+  const d=previewData;
+  const start=d.total?(d.page-1)*d.page_size+1:0;
+  $('caption').textContent=(d.total?start+'–'+(start+d.rows.length-1):'0')+' of '+d.total+' matching rows · '+d.source_rows+' total';
+  $('pageLabel').textContent='Page '+d.page+' of '+d.pages;
+  const head=add(table,'tr');
+  add(head,'th','#','row-number');
+  for(const label of data.header)add(head,'th',label).title=label;
+  d.rows.forEach((row,i)=>{
+    const tr=add(table,'tr');
+    add(tr,'td',d.row_numbers[i],'row-number');
+    for(const value of row){
+      const cell=add(tr,'td',value.trim()?value:'Missing',value.trim()?'':'empty');
+      cell.title=value;
     }
+  });
+  if(!d.rows.length)$('previewStatus').textContent='No matching rows.';
+  setPreviewBusy(previewBusy);
+}
+function requestBody(kind){
+  const body=new FormData();
+  if(source==='insights')body.append('sample','insights');
+  else if(source)body.append('file',source);
+  for(const id of ['trim','dedup'])body.append(id,$(id).checked?'1':'0');
+  for(const id of ['mode','fill','measure'])body.append(id,$(id).value);
+  body.append('kind',kind);
+  body.append('focus',$('focus').value);
+  body.append('rules',JSON.stringify(rules));
+  return body;
+}
+async function requestPreview(page,spec=previewSpec,target=view){
+  if(!data || previewBusy)return;
+  cancelPreview();
+  const seq=previewSeq, ticket=version;
+  const controller=new AbortController();
+  previewAbort=controller;
+  const body=requestBody('preview');
+  for(const [key,value] of Object.entries({...spec,page,view:target}))body.append(key,value);
+  setPreviewBusy(true);
+  $('previewStatus').textContent='Searching locally…';
+  try{
+    const res=await fetch('/process',{method:'POST',body,headers:{'X-Local':'1'},signal:controller.signal});
+    if(!res.ok)throw Error((await res.json()).error||'Could not load preview.');
+    const result=await res.json();
+    if(seq!==previewSeq || ticket!==version)return;
+    view=target;
+    previewSpec=spec;
+    previewData=result;
+    $('rowQuery').value=spec.query;
+    $('rowColumn').value=spec.column;
+    $('rowFilter').value=spec.filter;
+    $('previewStatus').textContent='';
+    preview();
+  }catch(err){
+    if(seq===previewSeq && ticket===version)$('previewStatus').textContent=err.message;
+  }finally{
+    if(seq===previewSeq && ticket===version){previewAbort=null;setPreviewBusy(false);}
   }
 }
+$('previewForm').onsubmit=e=>{
+  e.preventDefault();
+  requestPreview(1,{query:$('rowQuery').value,column:$('rowColumn').value,filter:$('rowFilter').value});
+};
+$('clearPreview').onclick=()=>{if(!previewBusy)resetPreview()};
+$('prevPage').onclick=()=>requestPreview(previewData.page-1);
+$('nextPage').onclick=()=>requestPreview(previewData.page+1);
 
 function render() {
   const {before,after,changes,header,candidates} = data;
@@ -51,20 +133,15 @@ function render() {
   renderInsights();
   studio();
   advice();
-  preview();
+  resetPreview();
 }
 
 async function run(kind = '', recipe = null) {
   clearTimeout(timer);
   const ticket = ++version;
-  const body = new FormData();
-  if (source==='insights') body.append('sample','insights');
-  else if(source) body.append('file',source);
-  for (const id of ['trim','dedup']) body.append(id, $(id).checked ? '1':'0');
-  for (const id of ['mode','fill','measure']) body.append(id,$(id).value);
-  body.append('kind',kind);
-  body.append('focus',$('focus').value);
-  body.append('rules',JSON.stringify(rules));
+  cancelPreview();
+  setPreviewBusy(true);
+  const body = requestBody(kind);
   if (recipe !== null) body.append('recipe', recipe);
   const buttons = document.querySelectorAll('[data-kind]');
   buttons.forEach(b => b.disabled = true);
@@ -97,6 +174,8 @@ async function run(kind = '', recipe = null) {
     $('status').textContent = recipe !== null ? 'Recipe applied. Review the result before exporting.' : data.after.rows ? '' : 'No rows left. Change the cleaning rules.';
     buttons.forEach(b => b.disabled = !data.after.rows && !['pdf','recipe'].includes(b.dataset.kind));
     $('loadRecipe').disabled=false;
+    setPreviewBusy(false);
+    if(kind)$('previewStatus').textContent='';
   } catch (err) {
     if (ticket !== version) return;
     $('status').textContent = err.message;
@@ -105,6 +184,7 @@ async function run(kind = '', recipe = null) {
       buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe'].includes(b.dataset.kind));
       $('loadRecipe').disabled=false;
       renderInsights();
+      setPreviewBusy(false);
     }
   }
 }
@@ -134,7 +214,13 @@ $('drop').ondrop = e => {
   e.preventDefault();
   if (e.dataTransfer.files.length) load(e.dataTransfer.files[0]);
 };
-for (const id of ['raw','cleaned']) $(id).onclick = () => {view=id;preview()};
+for(const id of ['raw','cleaned'])$(id).onclick=()=>{
+  if(previewBusy || id===view)return;
+  if(!previewSpec.query && previewSpec.filter==='all'){
+    view=id;
+    resetPreview();
+  }else requestPreview(1,previewSpec,id);
+};
 for (const id of ['trim','dedup','mode','measure']) $(id).onchange = () => {
   $('fill').hidden = $('mode').value !== 'fill';
   commit();
@@ -143,6 +229,8 @@ $('fill').oninput = () => {
   clearTimeout(timer);
   document.querySelectorAll('[data-kind]').forEach(b=>b.disabled=true);
   ++version;
+  cancelPreview();
+  setPreviewBusy(true);
   $('smart').disabled=true;
   $('loadRecipe').disabled=true;
   timer = setTimeout(commit,350);

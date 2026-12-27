@@ -13,6 +13,7 @@ from openpyxl.cell import WriteOnlyCell
 from quality_pdf import report
 from analysis_rules import analyze
 from recipes import validate_recipe, parse_recipe, MAX_RECIPE_BYTES
+from table_preview import preview_page
 from werkzeug.serving import make_server
 
 from engine import measures, clean, profile, read_table
@@ -92,12 +93,20 @@ def process():
                             mode=opts.get('mode', 'keep'), fill=opts.get('fill', 'Unknown'),
                             measure=opts.get('measure', ''), rules=json.loads(opts.get('rules', '{}')))
             validate_recipe(dict(version=1, header=header, settings=settings), header, candidates)
+        kind = opts.get('kind')
+        view = opts.get('view', 'cleaned')
+        if kind == 'preview':
+            if view not in ('raw', 'cleaned'):
+                raise ValueError('Choose Before or After.')
+            if view == 'raw':
+                return preview_page(header, rows, candidates, settings['rules'], opts)
         trim, dedup, mode = settings['trim'], settings['dedup'], settings['mode']
         measure = int(settings['measure']) if settings['measure'] else None
         result, changes, details, insights = analyze(header, rows, candidates, trim, dedup, mode,
-                                           settings['fill'], measure, json.dumps(settings['rules']), int(opts.get('focus') or -1))
+                                           settings['fill'], measure, json.dumps(settings['rules']), int(opts.get('focus') or -1), include_insights=kind != 'preview')
+        if kind == 'preview':
+            return preview_page(header, result, candidates, settings['rules'], opts)
         before, after = [profile(table, len(header)) for table in (rows, result)]
-        kind = opts.get('kind')
         if kind == 'recipe':
             payload = json.dumps(dict(version=1, header=header, settings=settings), ensure_ascii=False, indent=2).encode('utf-8')
             if len(payload) > MAX_RECIPE_BYTES:

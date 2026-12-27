@@ -29,3 +29,7 @@ Left menu mein ML insights → Try ML demo click karo. Sample change karne se cu
 ## v0.6.0 mein cleaning rules save karo
 
 Sample file par rules set karo. Sidebar se Save rules dabao. JSON file download hogi. Agle mahine same column names aur order wali CSV/XLSX import karo, Load rules dabao aur saved JSON select karo. Data dobara calculate hoga. Preview check karo, zarurat ho toh Undo dabao. JSON mein original rows nahi hain, par column names aur replacement text hote hain.
+
+## v0.7.0 mein poori file review karo
+
+Data preview mein Before/After choose karo. Search rows mein naam ya number type karo, Apply dabao. Search column se ek column choose kar sakte ho. Show rows mein missing, duplicate group ya invalid format filter lagao. Previous/Next se har 50 rows ka page dekho. Column studio mein Number · decimal check se mixed numeric column ki galat values flag kar sakte ho. Preview filters export ko change nahi karte.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+- Review full Before and After tables with 50-row pages and source-table row numbers.
+- Search all columns or one column and filter missing cells, exact duplicate-group members, and invalid formats.
+- Add explicit decimal-number syntax checks for mixed-format columns.
+- Preserve whole-dataset exports and score calculation regardless of preview filters.
+- Skip ML training when loading cleaned preview pages and add regression tests for search, pagination and filters.
+
 ## 0.6.0
 
 - Save and reload versioned JSON cleaning recipes for repeatable analysis on datasets with the same column names and order.

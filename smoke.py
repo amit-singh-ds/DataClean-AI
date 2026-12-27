@@ -109,6 +109,33 @@ with sync_playwright() as p:
  page.wait_for_selector('#smart:enabled')
  page.select_option('#focus','1')
  page.wait_for_selector('#samples:text("40 observed")')
+ # Full dataset paging, Unicode search, missing/duplicate/format review.
+ records=('ID,City,Amount\n'+''.join(f'{i:03},Pune,{i}\n' for i in range(1,111))+'111,Mumbai,\n112,पुणे,900\n113,Pune,oops\n').encode()
+ page.set_input_files('#file',{'name':'monthly.csv','mimeType':'text/csv','buffer':records})
+ page.wait_for_selector('#caption:text("113 total")')
+ page.click('#nextPage')
+ page.wait_for_selector('#pageLabel:text("Page 2 of 3")')
+ assert page.locator('#table tr').nth(1).locator('td').first.inner_text()=='51'
+ page.click('#nextPage')
+ page.wait_for_selector('#pageLabel:text("Page 3 of 3")')
+ page.fill('#rowQuery','पुणे')
+ page.click('#applyPreview')
+ page.wait_for_selector('#caption:text("1 matching rows")')
+ assert page.locator('#table tr').nth(1).locator('td').first.inner_text()=='112'
+ page.click('#clearPreview')
+ page.select_option('#rowFilter','missing')
+ page.click('#applyPreview')
+ page.wait_for_selector('#caption:text("1 matching rows")')
+ assert page.locator('#table tr').nth(1).locator('td').first.inner_text()=='111'
+ page.locator('#columns button').nth(2).click()
+ page.select_option('#check','number')
+ page.wait_for_selector('#findings:text("1 format flag")')
+ page.select_option('#rowFilter','invalid')
+ page.click('#applyPreview')
+ page.wait_for_selector('#caption:text("1 matching rows")')
+ assert page.locator('#table tr').nth(1).locator('td').first.inner_text()=='113'
+ with page.expect_download() as dl: page.click('[data-kind=csv]')
+ assert len(read_table(dl.value.path().read_bytes(),'data.csv')[1])==113
  page.set_viewport_size({'width':390, 'height':844})
  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
  assert not errors, errors
