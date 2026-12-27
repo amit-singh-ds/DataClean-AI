@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.5.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.6.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Apache License 2.0](LICENSE)
 
@@ -29,6 +29,17 @@ python app.py
 ```
 
 The browser opens a random loopback port. Stop with Ctrl+C. Use only on your own machine with trusted files. No database or cloud upload. Browser downloads and temporary files may persist locally. Do not expose this development server to a network.
+
+## Reuse cleaning recipes · 0.6.0
+
+Repeat a monthly reporting workflow without selecting the same rules every time.
+
+1. Import a dataset and configure the sidebar and Column studio rules (for example, use the median for blank amounts).
+2. Select **Save rules** in the sidebar to download `cleaning-recipe.json`.
+3. Import another file with the same column names and order, then select **Load rules** and choose the JSON file.
+4. Review the recalculated quality metrics and preview. Undo returns to the previous rules.
+
+Recipes use a versioned JSON format. They include column names, selected options, and the configured replacement text. They contain no imported records, learned values or statistics. Mean, median, mode and anomaly analysis are recalculated using the new dataset. The app rejects incompatible schemas, unsupported versions, invalid numeric settings and files over 64 KiB. Keep recipe files private if their headers or replacement text contain sensitive information. No account, paid API or network connection is needed after setup.
 
 ## ML insights · 0.5.0
 

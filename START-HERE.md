@@ -25,3 +25,7 @@ Import file mein samples folder se audit.csv kholo. Left side mein Column studio
 ## v0.5.0 ka demo
 
 Left menu mein ML insights → Try ML demo click karo. Sample change karne se current rules reset honge. Row 32 mein 8400 review ke liye dikhega. Smart Clean lagane par blank Amount mein 1069 aayega. 8400 ko app delete nahi karega. Undo se pichhli setting wapas aayegi.
+
+## v0.6.0 mein cleaning rules save karo
+
+Sample file par rules set karo. Sidebar se Save rules dabao. JSON file download hogi. Agle mahine same column names aur order wali CSV/XLSX import karo, Load rules dabao aur saved JSON select karo. Data dobara calculate hoga. Preview check karo, zarurat ho toh Undo dabao. JSON mein original rows nahi hain, par column names aur replacement text hote hain.
