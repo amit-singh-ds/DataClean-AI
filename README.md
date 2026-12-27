@@ -10,7 +10,7 @@ Clean CSV and Excel files locally, compare changes and export an audit report. D
 
 ## Interactive browser demo
 
-[**Try the live browser demo**](https://amit-singh-ds.github.io/DataClean-AI/)
+[**Try the live browser demo**](https://amit-singh-ds.github.io/DataClean-AI/) · [Watch/download the full application walkthrough (MP4)](docs/DataClean-AI-v0.8.0-Demo.mp4)
 
 The static sample demo in `docs/demo/` runs without a Python installation or an API key. Open `docs/demo/index.html` in a browser, choose a synthetic dataset, change cleaning rules, compare the quality metrics and download the cleaned CSV.
 
