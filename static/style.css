@@ -167,3 +167,28 @@ h3{font-size:14px;margin:0}
 #preview .note{margin-bottom:0}
 @media(max-width:1150px){.preview-tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.preview-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-tools label:first-child{grid-column:1/-1}}
+
+/* Local column profiler */
+#profiling{margin-bottom:16px;min-width:0}
+.profile-heading{flex-wrap:wrap}
+.profile-heading p,.profile-detail p{margin-top:5px}
+.profile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.profile-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}
+.profile-stat small{display:block;line-height:1.4}
+.profile-stat b{display:block;font-size:26px;margin-top:5px;color:var(--mint);font-variant-numeric:tabular-nums}
+.profile-table{max-height:310px}
+.profile-table td,.profile-table th{padding:9px 12px}
+.profile-column{width:100%;justify-content:start;max-width:220px;overflow:hidden;text-overflow:ellipsis;display:block;text-align:left;white-space:nowrap}
+.profile-column[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:var(--tint)}
+.profile-track{height:5px;border-radius:5px;background:var(--line);margin-top:4px;min-width:60px}
+.profile-track i{display:block;height:100%;border-radius:5px;background:var(--mint)}
+.profile-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:18px}
+.profile-detail>div{background:var(--bg);border-radius:12px;padding:15px;min-width:0;overflow-wrap:anywhere}
+.profile-frequency{display:grid;grid-template-columns:minmax(0,1fr) minmax(35px,1fr) auto;align-items:center;gap:8px;margin-top:12px;font-size:13px}
+.profile-frequency span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-tip{border-left:3px solid var(--mint);padding:9px 10px;margin-top:10px;background:var(--tint);border-radius:4px 8px 8px 4px}
+.profile-tip.high{border-color:var(--warn)}
+.profile-tip.info{border-color:var(--sky)}
+#profileAdvice button{margin-top:12px;width:100%}
+@media(max-width:1050px){.profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.profile-detail{grid-template-columns:100%}}

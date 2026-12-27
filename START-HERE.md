@@ -33,3 +33,7 @@ Sample file par rules set karo. Sidebar se Save rules dabao. JSON file download 
 ## v0.7.0 mein poori file review karo
 
 Data preview mein Before/After choose karo. Search rows mein naam ya number type karo, Apply dabao. Search column se ek column choose kar sakte ho. Show rows mein missing, duplicate group ya invalid format filter lagao. Previous/Next se har 50 rows ka page dekho. Column studio mein Number · decimal check se mixed numeric column ki galat values flag kar sakte ho. Preview filters export ko change nahi karte.
+
+## Data profiling (v0.8.0)
+
+Sidebar mein **Data profiling** open karo. Before/After se column-wise missing, distinct aur completeness compare karo. Column name select karke common values aur review recommendations dekho. Recommendation automatic data change nahi karti. **Review in Column studio** se rule choose karo aur Undo se revert kar sakte ho.

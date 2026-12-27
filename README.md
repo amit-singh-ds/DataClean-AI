@@ -2,9 +2,9 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.7.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.8.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
-[Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Apache License 2.0](LICENSE)
+[Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
 ![DataClean AI showing the quality score, missing cells and cleaning activity](docs/dashboard.png)
 
@@ -37,6 +37,20 @@ python app.py
 ```
 
 The browser opens a random loopback port. Stop with Ctrl+C. Use only on your own machine with trusted files. No database or cloud upload. Browser downloads and temporary files may persist locally. Do not expose this development server to a network.
+
+## Profile every column · 0.8.0
+
+![Data profiling showing completeness, distinct counts, value frequencies and review recommendations](docs/data-profiling.png)
+
+Choose **Data profiling** to compare the original and cleaned tables. Each column shows nonblank cells, missing cells, completeness, exact distinct values and how many distinct values occur exactly once. Values are case-sensitive and whitespace is significant; whitespace-only cells count as missing. Select a column to inspect its five most frequent nonblank values (each display value is limited to 100 characters).
+
+Review recommendations are deterministic rules based on the current cleaned result, including all-missing and high-missingness columns, possible numeric gaps, remaining whitespace, constants and all-unique fields. They do not establish accuracy, infer true values, remove columns or apply imputation. Use **Review in Column studio** to make an informed, undoable change.
+
+### Performance benchmark
+
+Run `python benchmark.py` for a synthetic 20,000-row, 10-column CSV (200,000 cells, the current supported cell limit). It exercises the full local processing endpoint, including profiling and ML analytics. Run `python benchmark.py --memory` separately to trace peak Python allocations. On the development Linux environment with Python 3.12.16, the run took 1.041 seconds without tracing; peak traced Python allocations were 32.30 MiB (7.096 seconds with tracing). This is not total process RSS or a Windows/4 GB laptop measurement. Results depend on data, hardware and selected rules. No performance guarantee is implied.
+
+CSV/XLSX exports, recipes and preview paging skip model training and profiling; PDF reports retain the existing analytical summary. The profiling view itself is not included in PDF exports.
 
 ## Review the full dataset · 0.7.0
 
