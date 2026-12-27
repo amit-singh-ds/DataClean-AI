@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Try DataClean AI's browser-based sample data cleaning demo, then download the open-source offline application.">
+<title>DataClean AI — Interactive demo</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="logo.svg" alt="" width="38"> <span>DataClean <strong>AI</strong></span></a>
+  <div class="toplinks"><span class="status"><i></i> Browser processing</span><a class="button ghost" href="https://github.com/amit-singh-ds/DataClean-AI">GitHub ↗</a></div>
+</header>
+<main>
+<section class="intro">
+  <div><span class="eyebrow">INTERACTIVE DEMO</span><h1>Review. Clean. Export.</h1><p>Explore data quality on synthetic orders with live cleaning controls. No account or installation needed.</p></div>
+  <a class="button primary" href="https://github.com/amit-singh-ds/DataClean-AI/archive/refs/heads/main.zip">Get the full offline app ↓</a>
+</section>
+<div class="workspace">
+<aside class="panel controls">
+  <h2>Cleaning rules</h2>
+  <label class="field">Sample dataset<select id="dataset"><option value="orders">Monthly orders · 12 rows</option><option value="insights">Sales insights · 40 rows</option></select></label>
+  <label class="toggle">Trim whitespace<input id="trim" type="checkbox" checked></label>
+  <label class="toggle">Remove duplicates<input id="dedup" type="checkbox" checked></label>
+  <label class="field">Missing values<select id="mode"><option value="keep">Keep empty</option><option value="fill">Fill with Unknown</option><option value="drop">Drop incomplete rows</option></select></label>
+  <label class="field">Amount gaps<select id="amountMethod"><option value="default">Follow missing-value rule</option><option value="keep">Keep blank</option><option value="median">Fill with observed median</option></select></label>
+  <button id="reset" class="button ghost reset">Reset rules</button>
+  <p class="note">This demo uses bundled synthetic data only. The full Windows/macOS/Linux app supports file import, Excel and PDF export, column rules and offline ML insights.</p>
+</aside>
+<div class="results">
+<section class="metrics" aria-label="Quality indicators">
+  <div class="panel metric hero"><div class="ring" id="ring"><div><strong id="score">—</strong><small>/ 100</small></div></div><div><span>Quality score</span><small id="beforeScore"></small><span id="delta" class="chip"></span></div></div>
+  <div class="panel metric"><span>Rows</span><strong id="rows"></strong><small id="beforeRows"></small></div>
+  <div class="panel metric"><span>Duplicates</span><strong id="duplicates"></strong><small id="beforeDup"></small></div>
+  <div class="panel metric"><span>Missing cells</span><strong id="missing"></strong><small id="beforeMissing"></small></div>
+</section>
+<div class="charts">
+  <section class="panel chart"><div class="heading"><h2>Missing cells</h2><small><span class="legend sky"></span> Before <span class="legend mint"></span> After</small></div><div id="bars"></div></section>
+  <section class="panel chart"><h2>Cleaning activity</h2><div id="activity"></div><p id="medianNote" class="note"></p></section>
+</div>
+<section class="panel table-panel">
+  <div class="heading"><h2>Data preview</h2><div class="actions"><div class="segmented"><button id="before" type="button" aria-pressed="false">Before</button><button id="after" type="button" aria-pressed="true">After</button></div><button id="csv" class="button primary">CSV ↓</button></div></div>
+  <p id="caption" aria-live="polite" class="note"></p>
+  <div class="scroll"><table id="table"></table></div>
+</section>
+<p class="note bottom">Quality measures completeness and distinct rows. Imputation and duplicate removal require business review. A score of 100 does not guarantee factual accuracy.</p>
+</div>
+</div>
+</main>
+<footer>Maintained by <a href="https://github.com/amit-singh-ds">Amit Kumar Singh</a> <span>Apache-2.0 · DataClean AI</span></footer>
+<script src="samples.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body>
+</html>

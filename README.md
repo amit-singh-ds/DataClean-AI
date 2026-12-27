@@ -8,6 +8,12 @@ Clean CSV and Excel files locally, compare changes and export an audit report. D
 
 ![DataClean AI showing the quality score, missing cells and cleaning activity](docs/dashboard.png)
 
+## Interactive browser demo
+
+The static sample demo in `docs/demo/` runs without a Python installation or an API key. Open `docs/demo/index.html` in a browser, choose a synthetic dataset, change cleaning rules, compare the quality metrics and download the cleaned CSV.
+
+The demo is deliberately limited to bundled synthetic data and basic cleaning controls. The full offline application handles your own CSV/XLSX files, advanced column rules, machine learning and PDF/Excel exports. The JavaScript demo is regression-tested against the Python cleaning engine across 72 sample rule combinations.
+
 ## Try it in two minutes
 
 1. Install Python 3.12, extract the source and double-click **START.cmd** on Windows. The first run needs internet for dependencies. The app then works offline without an API key.
