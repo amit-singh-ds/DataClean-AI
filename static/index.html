@@ -19,7 +19,7 @@
 <div class="group recipe-actions"><button disabled data-kind="recipe">Save rules</button><button disabled id="loadRecipe">Load rules</button></div>
 <input hidden id="recipeFile" type="file" accept=".json,application/json">
 <p>Reuse settings on files with matching columns. JSON includes column names and replacement text, but no data rows.</p></section>
-<footer><span class="dot"></span> Local processing <small>v0.8.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
+<footer><span class="dot"></span> Local processing <small>v0.9.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
 <main>
 <header class="flex"><div><small class="eyebrow">WORKSPACE</small><h1>Data overview</h1></div>
 <div class="group"><button id="theme" aria-label="Toggle light and dark theme" title="Switch theme" data-icon="sun"></button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button><button id="demo">Try sample</button><button class="primary" id="upload" data-icon="upload">Import file</button><input hidden type="file" id="file" accept=".csv,.xlsx"></div></header>
@@ -68,15 +68,20 @@
 </section>
 <section id="preview" class="card"><div class="flex"><div class="group"><h2>Data preview</h2><div class="switch"><button id="raw">Before</button><button id="cleaned" class="active">After</button></div></div>
 <div class="group exports"><button data-kind="pdf" data-icon="report">PDF report</button><button data-kind="csv" data-icon="down">CSV</button><button class="primary" data-kind="xlsx" data-icon="down">Excel</button></div></div>
+<div class="review-panel" id="reviewPanel">
+<div class="flex"><div><h3>Review status</h3><p>Retained rows only. A filled value is not a verified value.</p></div><button data-kind="review" data-icon="down">Review audit CSV</button></div>
+<div class="review-grid"><div><small>Rows needing review</small><b id="reviewCount">0</b></div><div><small>Filled cells</small><b id="filledCount">0</b></div><div><small>Still missing</small><b id="blankCount">0</b></div></div>
+<div class="flex"><p id="reviewDetail"></p><button id="reviewRows" disabled>Show review rows</button></div>
+</div>
 <form id="previewForm" class="preview-tools">
 <label>Search rows<input id="rowQuery" maxlength="200" placeholder="Find text or numbers…"></label>
 <label>Search column<select id="rowColumn"><option value="">All columns</option></select></label>
-<label>Show rows<select id="rowFilter"><option value="all">All rows</option><option value="missing">With missing cells</option><option value="duplicate">Duplicate group members</option><option value="invalid">With invalid formats</option></select></label>
+<label>Show rows<select id="rowFilter"><option value="all">All rows</option><option value="missing">With missing cells</option><option value="duplicate">Duplicate group members</option><option value="invalid">With invalid formats</option><option value="review">Needs review: filled or missing</option><option value="filled">With filled replacements (After)</option></select></label>
 <button type="submit" id="applyPreview" class="primary">Apply</button><button type="button" id="clearPreview">Clear</button>
 </form>
 <div class="flex preview-meta"><p id="caption" aria-live="polite"></p><div class="group"><button id="prevPage" disabled aria-label="Previous page">‹ Previous</button><small id="pageLabel"></small><button id="nextPage" disabled aria-label="Next page">Next ›</button></div></div>
 <p id="previewStatus" role="status"></p><div class="scroll"><table id="table"></table></div>
-<p class="note">Row numbers refer to the selected table. Filters affect the preview only. CSV, Excel and PDF exports use the full cleaned dataset.</p></section>
+<p class="note"># is the selected-table position. Source is the imported data-record number (not a physical file line). Filled and missing cells require review; other values are not guaranteed accurate. Review audit CSV lists affected retained cells. Preview filters do not change exports.</p></section>
 <p class="note">Score = completeness × distinct row share × 100. Check accuracy separately. Your original file stays unchanged.</p>
 </article></main>
 <script src="/static/app.js"></script></body></html>

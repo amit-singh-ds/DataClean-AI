@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 — retained replacement review
+
+- Trace retained rows to imported data-record numbers through trimming, both duplicate-removal passes and row deletion.
+- Mark filled cells as unverified, count affected retained rows and remaining blanks, and distinguish fill operations on removed rows.
+- Add review and replacement filters, a full-result review audit CSV, and retained review summary in the PDF report.
+- Keep the original dataset unchanged and avoid representing estimates as verified facts.
+- Add regression tests for source-record mapping, final duplicate collisions, deleted rows, filtering, paging, formula-safe audit export and PDF summaries; add browser smoke coverage.
+
 ## 0.8.0 — local data profiling
 
 - Compare exact nonblank, missing, distinct and single-occurrence counts for every column before and after cleaning.

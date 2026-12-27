@@ -6,6 +6,7 @@ import json
 import threading
 import webbrowser
 from pathlib import Path
+from itertools import chain
 
 from flask import Flask, request, send_file
 from openpyxl import Workbook
@@ -15,6 +16,7 @@ from analysis_rules import analyze
 from recipes import validate_recipe, parse_recipe, MAX_RECIPE_BYTES
 from table_preview import preview_page
 from profiling import column_profiles, recommendations
+from review import record_review, summarize_review, review_rows
 from werkzeug.serving import make_server
 
 from engine import measures, clean, profile, read_table
@@ -40,7 +42,7 @@ def export(header, rows, kind, measure=None):
     if kind == 'csv':
         stream = io.StringIO(newline='')
         writer = csv.writer(stream)
-        for row in [header, *rows]:
+        for row in chain([header], rows):
             writer.writerow(["'" + s if s.lstrip().startswith(('=', '+', '-', '@')) and not numeric(s) else s for s in row])
         out.write(stream.getvalue().encode('utf-8-sig'))
     else:
@@ -95,6 +97,8 @@ def process():
                             measure=opts.get('measure', ''), rules=json.loads(opts.get('rules', '{}')))
             validate_recipe(dict(version=1, header=header, settings=settings), header, candidates)
         kind = opts.get('kind')
+        if kind not in (None, '', 'preview', 'recipe', 'pdf', 'csv', 'xlsx', 'review'):
+            raise ValueError('Choose a valid action.')
         view = opts.get('view', 'cleaned')
         if kind == 'preview':
             if view not in ('raw', 'cleaned'):
@@ -103,10 +107,15 @@ def process():
                 return preview_page(header, rows, candidates, settings['rules'], opts)
         trim, dedup, mode = settings['trim'], settings['dedup'], settings['mode']
         measure = int(settings['measure']) if settings['measure'] else None
-        result, changes, details, insights = analyze(header, rows, candidates, trim, dedup, mode,
-                                           settings['fill'], measure, json.dumps(settings['rules']), int(opts.get('focus') or -1), include_insights=kind in (None, '', 'pdf'))
+        result, changes, details, insights, source = analyze(header, rows, candidates, trim, dedup, mode,
+                                           settings['fill'], measure, json.dumps(settings['rules']), int(opts.get('focus') or -1), include_insights=kind in (None, '', 'pdf'), include_source=True)
+        records = record_review(rows, result, source) if kind in (None, '', 'pdf', 'preview', 'review') else None
         if kind == 'preview':
-            return preview_page(header, result, candidates, settings['rules'], opts)
+            return preview_page(header, result, candidates, settings['rules'], opts, records)
+        if kind == 'review':
+            fields = ['Cleaned record', 'Imported record', 'Column number', 'Column', 'Status', 'Missing-value rule', 'Replacement']
+            return send_file(export(fields, review_rows(header, result, details, records), 'csv'),
+                             download_name='review-audit.csv', as_attachment=True)
         before, after = [profile(table, len(header)) for table in (rows, result)]
         if kind == 'recipe':
             payload = json.dumps(dict(version=1, header=header, settings=settings), ensure_ascii=False, indent=2).encode('utf-8')
@@ -114,7 +123,8 @@ def process():
                 raise ValueError('Recipe exceeds 64 KiB.')
             return send_file(io.BytesIO(payload), mimetype='application/json', download_name='cleaning-recipe.json', as_attachment=True)
         if kind == 'pdf':
-            return send_file(report(before, after, changes, mode, trim, dedup, header, details, insights), download_name='quality.pdf', as_attachment=True)
+            summary = summarize_review(records, len(header), changes['filled'])
+            return send_file(report(before, after, changes, mode, trim, dedup, header, details, insights, summary), download_name='quality.pdf', as_attachment=True)
         if kind in ('csv', 'xlsx'):
             if not result:
                 raise ValueError('No rows left. Change the rules.')
@@ -123,7 +133,8 @@ def process():
             return send_file(export(header, result, kind, measure), download_name='cleaned.'+kind, as_attachment=True)
         raw_profile = column_profiles(rows, len(header))
         cleaned_profile = column_profiles(result, len(header))
-        return dict(profiling=dict(raw=raw_profile, cleaned=cleaned_profile,
+        return dict(review=dict(summary=summarize_review(records, len(header), changes['filled']), cleaned=records[:50]),
+                    profiling=dict(raw=raw_profile, cleaned=cleaned_profile,
                                    recommendations=recommendations(cleaned_profile, candidates)),
                     insights=insights, details=details, candidates=candidates, header=header, before=before, after=after, changes=changes,
                     raw=rows[:50], cleaned=result[:50], settings=settings)

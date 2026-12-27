@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.8.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.9.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
@@ -42,6 +42,18 @@ python app.py
 
 The browser opens a random loopback port. Stop with Ctrl+C. Use only on your own machine with trusted files. No database or cloud upload. Browser downloads and temporary files may persist locally. Do not expose this development server to a network.
 
+## Review retained replacements · 0.9.0
+
+![Review status with a median-filled amount visibly marked, source record number and review audit export](docs/review-status.png)
+
+A complete dataset is not necessarily an accurate one. In **Data preview → After**, the Review status panel counts retained rows with a filled or missing value, separately reporting how many cells were replaced and how many remain blank. A row with both is counted once. Each replacement is marked **Filled**, including median, mean, mode and custom substitutes; no replacement is treated as source-verified. Unchanged observed values are not automatically verified either.
+
+The **Source** column is the one-based imported data-record position, excluding the header and skipped empty records, not a physical CSV line or worksheet row. Both rounds of duplicate removal retain the first matching entry and preserve its source position; deleted rows are excluded from review totals. Fill operations on removed rows are reported separately. Use **Show review rows** or the **With filled replacements (After)** filter to inspect the relevant rows. Switching to Before shows source data; no replacements appear there.
+
+**Review audit CSV** exports one row per retained filled or blank cell across the full cleaned table, with cleaned position, imported record position, column number/name, status, method and replacement. Review statuses are `filled_unverified` and `missing`; this is not an editable verification ledger. Review the original records before counting an estimate as actual sales revenue. The regular CSV/XLSX exports remain data-only and PDF includes the retained review counts. Preview filtering does not change exports. The audit CSV may contain imported data: keep it private when working with real datasets.
+
+This feature responds to [community feedback](https://github.com/amit-singh-ds/DataClean-AI/issues/7). Version 0.9.0 was benchmarked on a synthetic 200,000-cell CSV (Linux, Python 3.12.16): 1.047 seconds without tracing and 34.45 MiB of peak traced Python allocations (7.235 seconds with tracing). These are development-environment observations, not total process memory or a real 4 GB Windows measurement.
+
 ## Profile every column · 0.8.0
 
 ![Data profiling showing completeness, distinct counts, value frequencies and review recommendations](docs/data-profiling.png)
@@ -54,7 +66,7 @@ Review recommendations are deterministic rules based on the current cleaned resu
 
 Run `python benchmark.py` for a synthetic 20,000-row, 10-column CSV (200,000 cells, the current supported cell limit). It exercises the full local processing endpoint, including profiling and ML analytics. Run `python benchmark.py --memory` separately to trace peak Python allocations. On the development Linux environment with Python 3.12.16, the run took 1.041 seconds without tracing; peak traced Python allocations were 32.30 MiB (7.096 seconds with tracing). This is not total process RSS or a Windows/4 GB laptop measurement. Results depend on data, hardware and selected rules. No performance guarantee is implied.
 
-CSV/XLSX exports, recipes and preview paging skip model training and profiling; PDF reports retain the existing analytical summary. The profiling view itself is not included in PDF exports.
+CSV/XLSX exports, recipes and preview paging skip model training and profiling; PDF reports retain the existing analytical summary. The profiling view itself is not included in PDF exports; the retained replacement review summary is included as of v0.9.0.
 
 ## Review the full dataset · 0.7.0
 

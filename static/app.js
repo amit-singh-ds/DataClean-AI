@@ -20,12 +20,14 @@ function cancelPreview(){
 function setPreviewBusy(busy){
   previewBusy=busy;
   for(const id of ['rowQuery','rowColumn','rowFilter','applyPreview','clearPreview','raw','cleaned'])$(id).disabled=busy;
+  $('reviewRows').disabled=busy || !data || !data.review.summary.review_rows;
   $('prevPage').disabled=busy || !previewData || previewData.page<=1;
   $('nextPage').disabled=busy || !previewData || previewData.page>=previewData.pages;
 }
 function defaultPreview(){
   const count=(view==='raw'?data.before:data.after).rows;
-  return {rows:data[view],row_numbers:data[view].map((_,i)=>i+1),total:count,source_rows:count,page:1,pages:Math.max(1,Math.ceil(count/50)),page_size:50};
+  const review=view==='raw'?data.raw.map((row,i)=>({source_record:i+1,filled:[],missing:row.flatMap((v,j)=>v.trim()?[]:[j])})):data.review.cleaned;
+  return {rows:data[view],row_numbers:data[view].map((_,i)=>i+1),review,total:count,source_rows:count,page:1,pages:Math.max(1,Math.ceil(count/50)),page_size:50};
 }
 function resetPreview(){
   previewSpec={query:'',column:'',filter:'all'};
@@ -44,16 +46,22 @@ function preview(){
   const start=d.total?(d.page-1)*d.page_size+1:0;
   $('caption').textContent=(d.total?start+'–'+(start+d.rows.length-1):'0')+' of '+d.total+' matching rows · '+d.source_rows+' total';
   $('pageLabel').textContent='Page '+d.page+' of '+d.pages;
+  $('rowFilter').querySelector('option[value=filled]').disabled=view==='raw';
   const head=add(table,'tr');
   add(head,'th','#','row-number');
+  add(head,'th','Source','row-number').title='Imported data-record number';
   for(const label of data.header)add(head,'th',label).title=label;
   d.rows.forEach((row,i)=>{
     const tr=add(table,'tr');
     add(tr,'td',d.row_numbers[i],'row-number');
-    for(const value of row){
-      const cell=add(tr,'td',value.trim()?value:'Missing',value.trim()?'':'empty');
-      cell.title=value;
-    }
+    const status=d.review[i];
+    add(tr,'td',status.source_record,'row-number');
+    row.forEach((value,j)=>{
+      const filled=status.filled.includes(j);
+      const cell=add(tr,'td',value.trim()?value:'Missing',filled?'filled-cell':value.trim()?'':'empty');
+      cell.title=filled?'Filled by a cleaning rule; not source-verified: '+value:value.trim()?value:'Missing';
+      if(filled)add(cell,'span','Filled','filled-tag');
+    });
   });
   if(!d.rows.length)$('previewStatus').textContent='No matching rows.';
   setPreviewBusy(previewBusy);
@@ -106,6 +114,16 @@ $('clearPreview').onclick=()=>{if(!previewBusy)resetPreview()};
 $('prevPage').onclick=()=>requestPreview(previewData.page-1);
 $('nextPage').onclick=()=>requestPreview(previewData.page+1);
 
+$('reviewRows').onclick=()=>requestPreview(1,{query:'',column:'',filter:'review'},'cleaned');
+function renderReview(){
+  const s=data.review.summary;
+  $('reviewCount').textContent=s.review_rows;
+  $('filledCount').textContent=s.filled_cells;
+  $('blankCount').textContent=s.missing_cells;
+  $('reviewDetail').textContent=s.filled_rows+' '+(s.filled_rows===1?'row':'rows')+' with replacements · '+s.missing_rows+' '+(s.missing_rows===1?'row':'rows')+' with blanks'+
+    (s.excluded_fills?' · '+s.excluded_fills+' fill operations on removed rows':'')+'. No source verification performed.';
+}
+
 function render() {
   const {before,after,changes,header,candidates} = data;
   const select = $('measure');
@@ -133,6 +151,7 @@ function render() {
   renderInsights();
   studio();
   renderProfile();
+  renderReview();
   advice();
   resetPreview();
 }
@@ -159,7 +178,7 @@ async function run(kind = '', recipe = null) {
       if (data) {renderInsights();renderProfile();}
       const a = document.createElement('a');
       a.href = URL.createObjectURL(result);
-      a.download = kind === 'pdf' ? 'quality.pdf' : kind === 'recipe' ? 'cleaning-recipe.json' : 'cleaned.'+kind;
+      a.download = kind === 'pdf' ? 'quality.pdf' : kind === 'recipe' ? 'cleaning-recipe.json' : kind === 'review' ? 'review-audit.csv' : 'cleaned.'+kind;
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     } else {
@@ -174,7 +193,7 @@ async function run(kind = '', recipe = null) {
       render();
     }
     $('status').textContent = recipe !== null ? 'Recipe applied. Review the result before exporting.' : data.after.rows ? '' : 'No rows left. Change the cleaning rules.';
-    buttons.forEach(b => b.disabled = !data.after.rows && !['pdf','recipe'].includes(b.dataset.kind));
+    buttons.forEach(b => b.disabled = !data.after.rows && !['pdf','recipe','review'].includes(b.dataset.kind));
     $('loadRecipe').disabled=false;
     setPreviewBusy(false);
     if(kind)$('previewStatus').textContent='';
@@ -183,7 +202,7 @@ async function run(kind = '', recipe = null) {
     $('status').textContent = err.message;
     if (!kind && recipe === null) document.querySelector('article').hidden = true;
     else if (data) {
-      buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe'].includes(b.dataset.kind));
+      buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe','review'].includes(b.dataset.kind));
       $('loadRecipe').disabled=false;
       renderInsights();
       renderProfile();
@@ -224,7 +243,7 @@ for(const id of ['raw','cleaned'])$(id).onclick=()=>{
   if(!previewSpec.query && previewSpec.filter==='all'){
     view=id;
     resetPreview();
-  }else requestPreview(1,previewSpec,id);
+  }else requestPreview(1,id==='raw'&&previewSpec.filter==='filled'?{...previewSpec,filter:'all'}:previewSpec,id);
 };
 for (const id of ['trim','dedup','mode','measure']) $(id).onchange = () => {
   $('fill').hidden = $('mode').value !== 'fill';

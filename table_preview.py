@@ -6,10 +6,10 @@ from collections import Counter
 from analysis_rules import category, normalized
 
 PAGE_SIZE = 50
-FILTERS = {'all', 'missing', 'duplicate', 'invalid'}
+FILTERS = {'all', 'missing', 'duplicate', 'invalid', 'review', 'filled'}
 
 
-def preview_page(header, rows, candidates, rules, opts):
+def preview_page(header, rows, candidates, rules, opts, review=None):
     """Row numbers are one-based positions in the selected before/after table."""
     query = opts.get('query', '')
     column = opts.get('column', '')
@@ -37,6 +37,12 @@ def preview_page(header, rows, candidates, rules, opts):
             checks.append(category(name, i in candidates) if check == 'auto' else check)
     matches = []
     for i, row in enumerate(rows, start=1):
+        status = review[i-1] if review is not None else dict(
+            source_record=i, filled=[], missing=[j for j,v in enumerate(row) if not v.strip()])
+        if row_filter == 'review' and not (status['filled'] or status['missing']):
+            continue
+        if row_filter == 'filled' and not status['filled']:
+            continue
         if row_filter == 'missing' and all(v.strip() for v in row):
             continue
         if row_filter == 'duplicate' and counts[tuple(row)] < 2:
@@ -45,10 +51,11 @@ def preview_page(header, rows, candidates, rules, opts):
             continue
         if query and not any(query in row[j].casefold() for j in cols):
             continue
-        matches.append((i, row))
+        matches.append((i, row, status))
     total = len(matches)
     pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
     page = min(page, pages)
     subset = matches[(page-1)*PAGE_SIZE:page*PAGE_SIZE]
-    return dict(rows=[row for _, row in subset], row_numbers=[i for i, _ in subset],
+    return dict(rows=[row for _, row, _ in subset], row_numbers=[i for i, _, _ in subset],
+                review=[status for _, _, status in subset],
                 total=total, source_rows=len(rows), page=page, pages=pages, page_size=PAGE_SIZE)

@@ -47,13 +47,13 @@ def normalized(value, check):
     return value, True
 
 
-def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded, selected=None, include_insights=True):
+def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded, selected=None, include_insights=True, include_source=False):
     rules = json.loads(encoded)
     if not isinstance(rules, dict) or len(rules) > len(header):
         raise ValueError('Invalid column rules.')
     if mode not in ('keep','fill','drop') or (mode == 'fill' and not fill.strip()):
         raise ValueError('Enter a replacement value.')
-    work, changes = clean(rows, trim, dedup)
+    work, changes, source = clean(rows, trim, dedup, return_source=True)
     observed_rows = work.copy()
     work = [row.copy() for row in work]
     details = []
@@ -124,10 +124,14 @@ def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded,
                             examples=sorted(set(invalid+extremes))[:8], stats=stats,
                             converted=converted, observed=len(values), note=note,
                             filled=len(blanks) if replacement is not None else 0))
-    output = [r for j,r in enumerate(work) if j not in drop]
+    retained = [j for j in range(len(work)) if j not in drop]
+    output = [work[j] for j in retained]
+    source = [source[j] for j in retained]
     changes['incomplete'] = len(drop)
     if dedup:
-        output, final = clean(output, False, True)
+        output, final, final_positions = clean(output, False, True, return_source=True)
+        source = [source[pos-1] for pos in final_positions]
         changes['repeated'] += final['repeated']
     numeric = [i for i,d in enumerate(details) if d['stats']]
-    return output, changes, details, inspect_columns(observed_rows, numeric, selected) if include_insights else None
+    result = (output, changes, details, inspect_columns(observed_rows, numeric, selected) if include_insights else None)
+    return (*result, source) if include_source else result

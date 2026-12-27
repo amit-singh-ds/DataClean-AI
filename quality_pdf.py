@@ -4,7 +4,7 @@
 import io
 
 
-def report(before, after, changes, mode, trim, dedup, header, details, insights=None):
+def report(before, after, changes, mode, trim, dedup, header, details, insights=None, review=None):
     commands = ['0.06 0.14 0.21 rg 0 675 595 167 re f']
 
     def line(x, y, text, size=13, font='F1', color='.08 .19 .26'):
@@ -55,11 +55,14 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
         rect(x, y, 252, 61, '.95 .97 .98')
         line(x+13, y+23, changes[key], 18, 'F2', green)
         line(x+83, y+24, label, 11)
+    if review is not None:
+        line(42, 177, f"Retained cells: {review['filled_cells']} filled, {review['missing_cells']} blank | {review['review_rows']} rows need review", 11, 'F2', green)
+        line(42, 158, f"Fill operations on removed rows: {review['excluded_fills']}. No source verification performed.", 10)
     line(42, 138, 'How to read the score', 13, 'F2')
     line(42, 114, 'Score = 100 x fraction of populated cells x fraction of distinct rows.', 11)
     line(42, 94, 'Filled cells count as complete. Verify replacements before analysis.', 11)
     rect(42, 65, 511, 1, '.86 .9 .92')
-    line(42, 42, 'DATACLEAN AI    /    0.5.0', 9, 'F2', green)
+    line(42, 42, 'DATACLEAN AI    /    0.9.0', 9, 'F2', green)
     pages = 1 + (len(header)+7)//8 + int(bool(insights))
     line(501, 42, f'01 / {pages:02}', 9)
     credit = 'Developed by Amit Kumar Singh    /    github.com/amit-singh-ds/DataClean-AI'
@@ -78,7 +81,7 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
             rect(40,y-37,515,69,'.95 .97 .98')
             label = header[i][:28]
             line(50,y+13,f'{i+1}. {label}',11,'F2',green)
-            line(302,y+13,f"Format: {d['kind']}    Rule: {d['method']}    Filled: {d['filled']}",10)
+            line(302,y+13,f"Format: {d['kind']}    Rule: {d['method']}    Fills: {d['filled']}",10)
             line(50,y-6,f"Missing: {before['columns'][i]} to {after['columns'][i]}     Format flags: {d['invalid']}     Outliers: {d['outliers']}     Dates changed: {d['converted']}",10)
             stats = d['stats']
             info = '    '.join(f'{k.title()}: {v}' for k,v in stats.items())

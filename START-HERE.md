@@ -37,3 +37,7 @@ Data preview mein Before/After choose karo. Search rows mein naam ya number type
 ## Data profiling (v0.8.0)
 
 Sidebar mein **Data profiling** open karo. Before/After se column-wise missing, distinct aur completeness compare karo. Column name select karke common values aur review recommendations dekho. Recommendation automatic data change nahi karti. **Review in Column studio** se rule choose karo aur Undo se revert kar sakte ho.
+
+## Review status (v0.9.0)
+
+Data preview → After mein **Review status** dekho. Filled cells highlighted hain aur Source number se imported record identify kar sakte ho. Filled ka matlab original source se verified nahi hai. **Show review rows** se blank ya filled cells wale records dekho. **Review audit CSV** download karne par sab affected retained cells ki list milti hai. Original file change nahi hoti. Actual sales revenue ke liye estimated amount ko source se verify karo.

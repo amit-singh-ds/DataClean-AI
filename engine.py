@@ -60,12 +60,12 @@ def profile(rows, width):
                 duplicates=duplicates, score=round(score, 1) if rows else None)
 
 
-def clean(rows, trim=True, dedup=True, mode='keep', fill='Unknown', measure=None):
+def clean(rows, trim=True, dedup=True, mode='keep', fill='Unknown', measure=None, return_source=False):
     if mode not in ('keep', 'fill', 'drop') or (mode == 'fill' and not fill.strip()):
         raise ValueError('Choose a valid missing value strategy and replacement.')
-    output, seen = [], set()
+    output, seen, source = [], set(), []
     changes = dict(trimmed=0, filled=0, incomplete=0, repeated=0)
-    for original in rows:
+    for record, original in enumerate(rows, start=1):
         row = [x.strip() if trim else x for x in original]
         changes['trimmed'] += sum(a != b for a, b in zip(row, original))
         if mode == 'drop' and any(not x.strip() for x in row):
@@ -81,7 +81,9 @@ def clean(rows, trim=True, dedup=True, mode='keep', fill='Unknown', measure=None
             continue
         seen.add(tuple(row))
         output.append(row)
-    return output, changes
+        if return_source:
+            source.append(record)
+    return (output, changes, source) if return_source else (output, changes)
 
 
 def measures(header, rows):
