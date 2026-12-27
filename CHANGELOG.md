@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 — web demonstration
+
+- Add an interactive, dependency-free browser demo based on the bundled synthetic datasets.
+- Compare the demo with the Python cleaning implementation across 72 combinations and test CSV export.
+- Keep private file uploads and advanced analytics in the full local application.
+
 ## 0.7.0
 
 - Review full Before and After tables with 50-row pages and source-table row numbers.
