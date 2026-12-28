@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Versioned cleaning settings that never embed the dataset's rows."""
 import json
+from custom_checks import validate_constraint
 
 MAX_RECIPE_BYTES = 64 * 1024
 METHODS = {'default', 'keep', 'mean', 'median', 'mode', 'drop', 'fill'}
@@ -34,8 +35,10 @@ def validate_recipe(recipe, header, candidates):
     if not isinstance(rules, dict) or len(rules) > len(header):
         raise ValueError('Invalid recipe column rules.')
     for key, rule in rules.items():
-        if key not in {str(i) for i in range(len(header))} or not isinstance(rule, dict) or not set(rule) <= {'method', 'check', 'unique'}:
+        if key not in {str(i) for i in range(len(header))} or not isinstance(rule, dict) or not set(rule) <= {'method', 'check', 'unique', 'constraint'}:
             raise ValueError('Invalid recipe column rule.')
+        if 'constraint' in rule:
+            validate_constraint(rule['constraint'])
         if type(rule.get('unique', False)) is not bool:
             raise ValueError('Unique-key check must be true or false.')
         method, check = rule.get('method', 'default'), rule.get('check', 'auto')
@@ -61,3 +64,4 @@ def parse_recipe(encoded, header, candidates):
     except (ValueError, RecursionError):
         raise ValueError('Invalid JSON cleaning recipe.') from None
     return validate_recipe(recipe, header, candidates)
+

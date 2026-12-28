@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0 — custom business validation
+
+- Add opt-in inclusive decimal ranges and exact permitted-value lists per column. No automatic data changes or row deletion.
+- Show before/after custom failures, review failing cells in paginated preview, and incorporate nonblank failures in the column rule score and PDF summary.
+- Preserve constraints in Undo/Redo, recipes and workflows; retain older recipe compatibility and the existing overall quality score.
+- Add bounded validation and regression coverage.
+
 ## 0.13.0 — portable cleaning workflow checkpoints
 
 - Save up to ten named checkpoints of successfully applied cleaning settings, restore a checkpoint through existing recipe validation, and remove temporary checkpoints.
@@ -77,3 +84,4 @@
 
 - Added offline isolation forest review, distribution and correlation charts, and median imputation suggestions.
 - Added column-specific missing-value and format rules, undo/redo, and audit reports in the preceding releases.
+

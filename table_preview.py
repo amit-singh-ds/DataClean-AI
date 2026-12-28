@@ -6,9 +6,10 @@ from collections import Counter
 from analysis_rules import normalized
 from validation import checks_for, repeated_keys, composite_groups
 from verification import pending
+from custom_checks import constraint_test
 
 PAGE_SIZE = 50
-FILTERS = {'all', 'missing', 'duplicate', 'invalid', 'review', 'filled', 'pending', 'key', 'composite'}
+FILTERS = {'all', 'missing', 'duplicate', 'invalid', 'review', 'filled', 'pending', 'key', 'composite', 'custom'}
 
 
 def preview_page(header, rows, candidates, rules, opts, review=None, attestations=None, composite_key=()):
@@ -35,6 +36,8 @@ def preview_page(header, rows, candidates, rules, opts, review=None, attestation
     checks = checks_for(header, candidates, rules) if row_filter == 'invalid' else []
     keys = repeated_keys(rows, rules, column) if row_filter == 'key' else {}
     composite = {k for k,n in composite_groups(rows, composite_key).items() if n>1} if row_filter == 'composite' else set()
+    constraints = {j: constraint_test(rules[str(j)]['constraint']) for j in cols
+                   if 'constraint' in rules.get(str(j), {})} if row_filter == 'custom' else {}
     total = 0
     matches = []
     # Keep at most one page while scanning, plus a bounded final page for clamping.
@@ -56,6 +59,10 @@ def preview_page(header, rows, candidates, rules, opts, review=None, attestation
         if row_filter == 'invalid' and all(normalized(v, check)[1] for v, check in zip(row, checks)):
             continue
         key_flags = [j for j, repeated in keys.items() if row[j] in repeated]
+        if row_filter == 'custom':
+            key_flags = [j for j, passes in constraints.items() if not passes(row[j])]
+            if not key_flags:
+                continue
         if row_filter == 'key' and not key_flags:
             continue
         if row_filter == 'composite':
@@ -78,3 +85,4 @@ def preview_page(header, rows, candidates, rules, opts, review=None, attestation
                 review=[status for _, _, status, _, _ in subset], attestations=[cells for _, _, _, cells, _ in subset],
                 key_flags=[flags for _, _, _, _, flags in subset],
                 total=total, source_rows=len(rows), page=page, pages=pages, page_size=PAGE_SIZE)
+
