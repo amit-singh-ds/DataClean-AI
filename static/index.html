@@ -5,7 +5,7 @@
 <body id="overview">
 <aside>
 <div class="brand"><img src="/static/logo.svg" alt="" width="37">DataClean <em>AI</em></div>
-<nav><a href="#overview" class="current" data-icon="grid">Overview</a><a href="#compare" data-icon="chart">Quality analysis</a><a href="#insights" data-icon="pulse">ML insights</a><a href="#profiling" data-icon="chart">Data profiling</a><a href="#composite" data-icon="table">Composite keys</a><a href="#audit" data-icon="spark">Column studio</a><a href="#preview" data-icon="table">Data preview</a></nav>
+<nav><a href="#overview" class="current" data-icon="grid">Overview</a><a href="#compare" data-icon="chart">Quality analysis</a><a href="#insights" data-icon="pulse">ML insights</a><a href="#profiling" data-icon="chart">Data profiling</a><a href="#workflow" data-icon="file">Workflows</a><a href="#composite" data-icon="table">Composite keys</a><a href="#audit" data-icon="spark">Column studio</a><a href="#preview" data-icon="table">Data preview</a></nav>
 <section id="rules">
 <div class="flex"><h2>Cleaning rules</h2><button id="reset" title="Restore default rules">Reset</button></div>
 <label>Trim whitespace<input id="trim" type="checkbox" checked></label>
@@ -19,7 +19,7 @@
 <div class="group recipe-actions"><button disabled data-kind="recipe">Save rules</button><button disabled id="loadRecipe">Load rules</button></div>
 <input hidden id="recipeFile" type="file" accept=".json,application/json">
 <p>Reuse settings on files with matching columns. JSON includes column names and replacement text, but no data rows.</p></section>
-<footer><span class="dot"></span> Local processing <small>v0.12.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
+<footer><span class="dot"></span> Local processing <small>v0.13.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
 <main>
 <header class="flex"><div><small class="eyebrow">WORKSPACE</small><h1>Data overview</h1></div>
 <div class="group"><button id="theme" aria-label="Toggle light and dark theme" title="Switch theme" data-icon="sun"></button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button><button id="demo">Try sample</button><button class="primary" id="upload" data-icon="upload">Import file</button><input hidden type="file" id="file" accept=".csv,.xlsx"></div></header>
@@ -52,6 +52,14 @@
 <p class="note">Rule score = nonblank cells passing configured checks ÷ all rows. Text-only score measures completeness; this is not factual accuracy.</p><div class="scroll profile-table"><table id="profileTable"></table></div>
 <div class="profile-detail"><div><h3 id="profileField"></h3><p>Most frequent nonblank values (up to 5)</p><div id="profileFrequency"></div></div>
 <div><h3>Review recommendations</h3><p>Based on the current cleaned result. No automatic changes.</p><div id="profileAdvice"></div></div></div>
+</section>
+<section class="card" id="workflow">
+<div class="flex"><div><h2>Cleaning workflows</h2><p>Save named rule checkpoints, then restore them with a matching dataset.</p></div><span id="checkpointCount" class="note">0 / 10</span></div>
+<div class="workflow-controls"><label for="checkpointName">Checkpoint name</label><input id="checkpointName" maxlength="80" placeholder="e.g. Monthly sales - validated"><button id="saveCheckpoint" disabled>Save checkpoint</button></div>
+<div id="checkpointList" class="checkpoint-list"></div>
+<div class="group composite-actions"><button id="exportWorkflow" disabled>Download workflow</button><button id="importWorkflow" disabled>Import workflow</button><input hidden id="workflowFile" type="file" accept=".json,application/json"></div>
+<p id="workflowStatus" role="status" class="note"></p>
+<p class="note">Only rules, column names and labels are saved, not imported records or source checks. Custom replacement text may be sensitive. Import replaces the checkpoint list, not the current cleaning rules. Download before closing or importing a different dataset.</p>
 </section>
 <section class="card" id="composite">
 <div class="flex"><div><h2>Composite key validation</h2><p>Choose 2–5 fields that together identify a record. Repeats are flagged, never deleted by this check.</p></div></div>

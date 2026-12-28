@@ -16,6 +16,7 @@ from openpyxl.cell import WriteOnlyCell
 from quality_pdf import report
 from analysis_rules import analyze
 from recipes import validate_recipe, parse_recipe, MAX_RECIPE_BYTES
+from workflows import parse_workflow
 from table_preview import preview_page
 from profiling import column_profiles, recommendations
 from validation import validation_columns, composite_summary
@@ -119,6 +120,8 @@ def process():
             raise ValueError('Choose a file up to 5 MiB.')
         header, rows = read_table(data, name)
         candidates = measures(header, rows)
+        if opts.get('kind') == 'workflow':
+            return parse_workflow(opts.get('workflow', ''), header, candidates)
         recipe = opts.get('recipe')
         if recipe is not None:
             settings = parse_recipe(recipe, header, candidates)

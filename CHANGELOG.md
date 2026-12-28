@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 — portable cleaning workflow checkpoints
+
+- Save up to ten named checkpoints of successfully applied cleaning settings, restore a checkpoint through existing recipe validation, and remove temporary checkpoints.
+- Export/import a bounded JSON workflow with strict schema and per-checkpoint validation; require matching column names and order. Import never applies rules automatically or stores dataset records.
+- Validate workflows without running cleaning or ML analysis, preserve current recipe compatibility, and add seven regression tests.
+
 ## 0.12.0 — composite key validation
 
 - Configure one exact composite key using two to five distinct columns; compare completeness, repeated groups, repeated members and passing-key scores before and after cleaning.

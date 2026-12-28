@@ -50,8 +50,10 @@ Data preview → After → Show review rows. Filled cell ka original record chec
 
 Numeric column mein sirf supported plain decimals Excel numbers banenge. Invalid ya zyada precision wali replacement values text rahengi; blank amount empty rahega. Excel totals mein text count nahi hota, isliye report aur original source se result check karo. CSV mein formula-jaisi values ko guard kiya jata hai; literal text preserve karne ke liye XLSX prefer karo.
 
-## Advanced validation (v0.12.0)
+## Advanced validation (v0.13.0)
 
 samples/quality-keys.csv import karo. Column studio → Order ID → Require unique nonblank values enable karo. Review repeated keys click karne se O-003 ke dono records dikhenge. Customer ID repeat hona transaction data mein normal ho sakta hai. Quantity par Integer ya Nonnegative decimal check try karo, Active par Boolean. Data profiling aur PDF report mein rule score aur flags dekho. Checks rows delete nahi karte aur source accuracy prove nahi karte.
 
 For composite identifiers, select 2–5 columns under Composite keys and apply the rule. Review repeated combinations before deciding whether records are genuinely duplicate. This check never deletes rows.
+
+Use Workflows to save named cleaning-rule checkpoints. Download the JSON before exiting, then import it after loading a dataset with matching columns; Restore applies the chosen checkpoint. No dataset rows or source checks are saved in the workflow file.

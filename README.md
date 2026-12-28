@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.12.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.13.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
@@ -112,6 +112,12 @@ Open Data preview to inspect any page of the original or cleaned table. Search b
 For mixed numeric fields, select **Number · decimal** in Column studio to flag values that are not plain decimal strings (currency symbols and grouping separators are not accepted). Empty cells are handled separately. Like email, phone and date checks, these are syntax checks and do not establish factual accuracy. Choose **With invalid formats** to review affected rows, including invalid replacement values in the After table.
 
 Preview filters never remove data and do not alter exports or the quality score. Duplicate-group review includes every member of an exactly matching row group. It differs from the dashboard duplicate count, which counts extra copies only. Preview requests are processed locally without keeping a cached dataset on the server. Cleaned-page requests recompute the cleaning rules and skip model training; this trades a little repeated processing for bounded memory and privacy.
+
+## Portable cleaning workflows · 0.13.0
+
+In **Workflows**, give the current successful rules a name and choose **Save checkpoint**. Save up to ten checkpoints, then **Download workflow** to keep the session's rule history in a JSON file (256 KiB maximum). Later, import the original or another compatible dataset and **Import workflow**. The file must match the column names and order, and every checkpoint is validated against the current dataset. Choose Restore to apply one checkpoint; Undo/Redo still works.
+
+Only explicit checkpoints are saved, not every session operation. Workflow JSON contains settings (including custom replacement text), column labels, names and user-device timestamps. It contains no imported records, source checks, statistics, or filenames. Timestamps are descriptive, not independently verified audit evidence. The app uses a randomly allocated local server port, so browser storage is deliberately not used for cross-launch persistence. Download the workflow yourself before closing; import replaces the temporary checkpoint list after confirmation. Imported workflows never automatically apply cleaning rules. Keep any sensitive replacement text private.
 
 ## Reuse cleaning recipes · 0.6.0
 

@@ -3,6 +3,7 @@
 This is a proposed direction, not a commitment to delivery dates.
 
 ## Available
+- Explicit named workflow checkpoints with portable JSON import/export and restore; no raw records saved.
 - Offline CSV and XLSX cleaning, review and exports.
 - Local rule-based quality scoring, per-column rules, recipes and offline ML insights.
 - Full dataset preview filters, column profiling, and review recommendations.
@@ -17,7 +18,7 @@ This is a proposed direction, not a commitment to delivery dates.
 - Test on a real 4 GB Windows laptop and document observed time and process memory.
 - Gather feedback from analysts using synthetic or anonymized examples.
 - Evaluate multiple configurable key groups and additional validation formats based on analyst feedback.
-- Evaluate persistent opt-in review records and source evidence references with privacy safeguards.
+- Evaluate persistent opt-in review records and source evidence references with privacy safeguards; workflow checkpoints retain settings only.
 - Measure real laptop memory, test additional anonymized datasets, and explore file-size-friendly workflows without increasing default limits until measured.
 
 ## Principles
