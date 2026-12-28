@@ -4,14 +4,14 @@
 from collections import Counter
 
 from analysis_rules import normalized
-from validation import checks_for, repeated_keys
+from validation import checks_for, repeated_keys, composite_groups
 from verification import pending
 
 PAGE_SIZE = 50
-FILTERS = {'all', 'missing', 'duplicate', 'invalid', 'review', 'filled', 'pending', 'key'}
+FILTERS = {'all', 'missing', 'duplicate', 'invalid', 'review', 'filled', 'pending', 'key', 'composite'}
 
 
-def preview_page(header, rows, candidates, rules, opts, review=None, attestations=None):
+def preview_page(header, rows, candidates, rules, opts, review=None, attestations=None, composite_key=()):
     """Row numbers are one-based positions in the selected before/after table."""
     query = opts.get('query', '')
     column = opts.get('column', '')
@@ -34,6 +34,7 @@ def preview_page(header, rows, candidates, rules, opts, review=None, attestation
     counts = Counter(map(tuple, rows)) if row_filter == 'duplicate' else None
     checks = checks_for(header, candidates, rules) if row_filter == 'invalid' else []
     keys = repeated_keys(rows, rules, column) if row_filter == 'key' else {}
+    composite = {k for k,n in composite_groups(rows, composite_key).items() if n>1} if row_filter == 'composite' else set()
     total = 0
     matches = []
     # Keep at most one page while scanning, plus a bounded final page for clamping.
@@ -57,6 +58,10 @@ def preview_page(header, rows, candidates, rules, opts, review=None, attestation
         key_flags = [j for j, repeated in keys.items() if row[j] in repeated]
         if row_filter == 'key' and not key_flags:
             continue
+        if row_filter == 'composite':
+            if tuple(row[j] for j in composite_key) not in composite:
+                continue
+            key_flags = list(composite_key)
         if query and not any(query in row[j].casefold() for j in cols):
             continue
         entry = (i, row, status, cells, key_flags)

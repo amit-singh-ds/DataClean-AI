@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.11.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.12.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
@@ -47,6 +47,9 @@ The browser opens a random loopback port. Stop with Ctrl+C. Use only on your own
 In **Column studio**, select a field and choose the new Integer, Nonnegative decimal (no minus sign), or Boolean syntax checks. The checks retain invalid values for inspection. Boolean accepts true/false, yes/no and 1/0 case-insensitively. The integer check accepts signed whole numbers, including leading zeros; nonnegative decimals accept optional plus and no minus or exponent. These are syntax checks, not evidence of factual accuracy.
 
 Enable **Require unique nonblank values** only for fields that must identify each row. This checks exact, case-sensitive text in the selected table; whitespace is significant unless the trim rule removed it. A repeated key flags every nonblank group member, even when other columns differ. Blank keys do not form a duplicate group. The original duplicate-row removal rule remains separate. Use **Review repeated keys** or the corresponding Data preview filter to inspect one selected key or all configured keys. The check is non-destructive and is saved in cleaning recipes; recipes without it continue to load.
+
+**Composite key validation (v0.12.0):** in the Composite keys panel choose two to five distinct columns that jointly identify a record (for example, Order ID and Line Number), then Apply key. Compare complete/incomplete keys, duplicate members, duplicate groups and key score before/after. Review repeated combinations highlights every selected key field in each matching row. The tuple comparison is exact and case-sensitive; any blank component makes a key incomplete rather than repeated. No row is removed by this check. The key is included in recipes, Undo/Redo and PDF reports; existing recipes without it still work. The single-column rule score and overall quality score are unchanged.
+
 
 Data profiling shows the before/after rule score (100 × nonblank cells passing configured checks ÷ row count), invalid format counts and repeated key members. Cells failing both checks count once in the score. Text-only checks measure completeness. Empty tables have no rule score. The overall quality score remains unchanged; neither score establishes factual accuracy. Review-cleared CSV still means no blanks or unchecked fills, not a validation-pass export.
 

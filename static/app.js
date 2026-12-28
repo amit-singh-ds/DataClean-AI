@@ -22,6 +22,10 @@ function setPreviewBusy(busy){
   previewBusy=busy;
   for(const id of ['rowQuery','rowColumn','rowFilter','applyPreview','clearPreview','raw','cleaned'])$(id).disabled=busy;
   $('reviewRows').disabled=busy || !data || !data.review.verification.pending_rows;
+  $('reviewComposite').disabled=busy || !data || !(data.validation.composite?.raw?.duplicate_members || data.validation.composite?.cleaned?.duplicate_members);
+  $('compositeChoices').querySelectorAll('input').forEach(e=>e.disabled=busy);
+  $('clearComposite').disabled=busy || !compositeKey.length;
+  $('applyComposite').disabled=busy || !validCompositeDraft();
   $('reviewKeys').disabled=busy || !data || !(data.validation.raw[current]?.duplicate_members || data.validation.cleaned[current]?.duplicate_members);
   $('table').querySelectorAll('.confirm-cell').forEach(b=>b.disabled=busy);
   $('prevPage').disabled=busy || !previewData || previewData.page<=1;
@@ -63,7 +67,7 @@ function preview(){
       const filled=status.filled.includes(j);
       const cell=add(tr,'td',value.trim()?value:'Missing',filled?'filled-cell':value.trim()?'':'empty');
       cell.title=filled?'Filled by a cleaning rule; not source-verified: '+value:value.trim()?value:'Missing';
-      if(d.key_flags?.[i]?.includes(j))add(cell,'span','Repeated key','filled-tag');
+      if(d.key_flags?.[i]?.includes(j))add(cell,'span',previewSpec.filter==='composite'?'Repeated combination':'Repeated key','filled-tag');
       if(filled){
         const decision=d.attestations[i][String(j)];
         add(cell,'span',decision?.confirmed?'User checked':'Filled','filled-tag'+(decision?.confirmed?' checked-tag':''));
@@ -89,6 +93,7 @@ function requestBody(kind){
   body.append('kind',kind);
   body.append('focus',$('focus').value);
   body.append('rules',JSON.stringify(rules));
+  body.append('composite_key',JSON.stringify(compositeKey));
   body.append('confirmations',JSON.stringify([...confirmations]));
   return body;
 }
@@ -193,6 +198,7 @@ function render() {
   renderInsights();
   studio();
   renderProfile();
+  renderComposite();
   renderReview();
   advice();
   resetPreview();
@@ -306,6 +312,7 @@ $('fill').oninput = () => {
 $('reset').onclick=()=>{defaults();commit()};
 function defaults(){
   rules={};
+  compositeKey=[];
   $('trim').checked = $('dedup').checked = $('fill').hidden = true;
   $('mode').value = 'keep';
   $('fill').value = 'Unknown';
@@ -472,10 +479,10 @@ function advice(){
     $(target).focus({preventScroll:true});
   };
 }
-let rules={}, current=0, cursor=0;
+let rules={}, compositeKey=[], current=0, cursor=0;
 function snapshot(){
   return JSON.stringify({trim:$('trim').checked,dedup:$('dedup').checked,
-    mode:$('mode').value,measure:$('measure').value,fill:$('fill').value,rules});
+    mode:$('mode').value,measure:$('measure').value,fill:$('fill').value,rules,composite_key:compositeKey});
 }
 let historyList=[snapshot()];
 function historyButtons(){
@@ -501,6 +508,7 @@ function restore(delta){
 }
 function applySettings(saved){
   rules=saved.rules;
+  compositeKey=saved.composite_key||[];
   for(const id of ['trim','dedup'])$(id).checked=saved[id];
   for(const id of ['fill','mode','measure'])$(id).value=saved[id];
   $('fill').hidden=saved.mode!=='fill';
@@ -520,6 +528,45 @@ for(const id of ['method','check','uniqueKey'])$(id).onchange=()=>{
     && ['mean','median'].includes($('method').value)?'keep':$('method').value;
   rules[current]={method,check:$('check').value,unique:$('uniqueKey').checked};
   commit();
+};
+function compositeDraft(){
+  return [...$('compositeChoices').querySelectorAll('input:checked')].map(e=>Number(e.value));
+}
+function validCompositeDraft(){
+  const selected=compositeDraft();
+  return selected.length>=2 && selected.length<=5 && JSON.stringify(selected)!==JSON.stringify([...compositeKey].sort((a,b)=>a-b));
+}
+function renderComposite(){
+  const result=data.validation.composite;
+  const container=$('compositeChoices');
+  container.replaceChildren();
+  data.header.forEach((name,i)=>{
+    const label=add(container,'label','','composite-choice');
+    const box=add(label,'input');
+    box.type='checkbox';box.value=String(i);box.checked=compositeKey.includes(i);
+    box.onchange=()=>{$('applyComposite').disabled=previewBusy||!validCompositeDraft();};
+    add(label,'span',name).title=name;
+  });
+  const panel=$('compositeMetrics');panel.replaceChildren();
+  $('compositeStatus').textContent=result.columns.length?'Configured: '+result.columns.map(i=>data.header[i]).join(' + '):'No composite key configured. Select two to five columns, then apply.';
+  if(result.raw){
+    for(const [label,k] of [['Incomplete keys','incomplete'],['Duplicate members','duplicate_members'],['Duplicate groups','duplicate_groups'],['Key score / 100','score']]){
+      const tile=add(panel,'div','','composite-metric');
+      add(tile,'span',label);
+      add(tile,'strong',(result.raw[k]??'N/A')+' → '+(result.cleaned[k]??'N/A'));
+    }
+  }
+}
+$('applyComposite').onclick=()=>{
+  if(!validCompositeDraft()||previewBusy)return;
+  compositeKey=compositeDraft();commit();
+};
+$('clearComposite').onclick=()=>{if(!previewBusy&&compositeKey.length){compositeKey=[];commit();}};
+$('reviewComposite').onclick=async()=>{
+  if(previewBusy)return;
+  const target=data.validation.composite.cleaned.duplicate_members?'cleaned':'raw';
+  await requestPreview(1,{query:'',column:'',filter:'composite'},target);
+  $('preview').scrollIntoView({block:'start'});
 };
 function studio(){
   const {details,header,before,after,validation}=data;

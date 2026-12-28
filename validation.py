@@ -49,3 +49,27 @@ def validation_columns(header, rows, candidates, rules):
                            flagged=flagged, passing=passing,
                            score=round(100 * passing / len(rows), 1) if rows else None))
     return result
+
+
+def composite_groups(rows, columns):
+    """Return nonblank exact tuples; incomplete keys never form duplicate groups."""
+    if not columns:
+        return {}
+    counts = Counter()
+    for row in rows:
+        key = tuple(row[i] for i in columns)
+        if all(value.strip() for value in key):
+            counts[key] += 1
+    return counts
+
+
+def composite_summary(rows, columns):
+    if not columns:
+        return None
+    groups = composite_groups(rows, columns)
+    complete = sum(groups.values())
+    duplicates = sum(n for n in groups.values() if n > 1)
+    return dict(complete=complete, incomplete=len(rows)-complete,
+                duplicate_members=duplicates, duplicate_groups=sum(n > 1 for n in groups.values()),
+                passing=complete-duplicates,
+                score=round(100*(complete-duplicates)/len(rows), 1) if rows else None)

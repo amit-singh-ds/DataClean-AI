@@ -4,7 +4,7 @@
 import io
 
 
-def report(before, after, changes, mode, trim, dedup, header, details, insights=None, review=None, verification=None, profiling=None):
+def report(before, after, changes, mode, trim, dedup, header, details, insights=None, review=None, verification=None, profiling=None, composite=None):
     commands = ['0.06 0.14 0.21 rg 0 675 595 167 re f']
 
     def line(x, y, text, size=13, font='F1', color='.08 .19 .26'):
@@ -62,8 +62,8 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
     line(42, 114, 'Score = 100 x fraction of populated cells x fraction of distinct rows.', 11)
     line(42, 94, 'Filled cells count as complete. Verify replacements before analysis.', 11)
     rect(42, 65, 511, 1, '.86 .9 .92')
-    line(42, 42, 'DATACLEAN AI    /    0.11.0', 9, 'F2', green)
-    pages = 1 + (len(header)+7)//8 + int(bool(insights)) + int(verification is not None) + ((len(header)+7)//8 if profiling is not None else 0)
+    line(42, 42, 'DATACLEAN AI    /    0.12.0', 9, 'F2', green)
+    pages = 1 + (len(header)+7)//8 + int(bool(insights)) + int(verification is not None) + ((len(header)+7)//8 if profiling is not None else 0) + int(bool(composite and composite['columns']))
     line(501, 42, f'01 / {pages:02}', 9)
     credit = 'Developed by Amit Kumar Singh    /    github.com/amit-singh-ds/DataClean-AI'
     line(42, 22, credit, 8, 'F1', green)
@@ -178,6 +178,31 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
             line(502,42,f'{len(streams)+1:02} / {pages:02}',9)
             line(42,22,credit,8,'F1',green)
             streams.append('\n'.join(commands).encode('ascii'))
+    if composite and composite['columns']:
+        commands = []
+        rect(0,735,595,107,navy)
+        line(40,797,'DATACLEAN AI    /    COMPOSITE KEY',11,'F2',mint)
+        line(40,757,'Composite key validation',23,'F2','1 1 1')
+        line(40,705,'All selected fields form one exact key. No records are removed by this check.',10)
+        for j,i in enumerate(composite['columns']):
+            line(50,670-j*22,f'{j+1}. {header[i][:55]}',11)
+        line(40,535,'Metric',12,'F2',green)
+        line(330,535,'Before',12,'F2',green)
+        line(445,535,'After',12,'F2',green)
+        for j,(label,k) in enumerate([('Complete key rows','complete'),('Incomplete key rows','incomplete'),
+                ('Repeated key members','duplicate_members'),('Repeated key groups','duplicate_groups'),
+                ('Passing key rows','passing'),('Key score / 100','score')]):
+            y=495-j*43
+            rect(40,y-13,515,34,'.95 .97 .98')
+            line(50,y,label,12)
+            for x, side in [(330,'raw'),(445,'cleaned')]:
+                v=composite[side][k]
+                line(x,y,v if v is not None else 'N/A',12,'F2',green)
+        line(40,122,'Incomplete keys do not form duplicate groups.',10)
+        line(40,103,'Key score is completeness and uniqueness, not factual accuracy.',10)
+        line(502,42,f'{len(streams)+1:02} / {pages:02}',9)
+        line(42,22,credit,8,'F1',green)
+        streams.append('\n'.join(commands).encode('ascii'))
     kids = ' '.join(f'{5+2*i} 0 R' for i in range(pages))
     objects = [
         b'<< /Type /Catalog /Pages 2 0 R >>',

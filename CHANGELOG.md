@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0 — composite key validation
+
+- Configure one exact composite key using two to five distinct columns; compare completeness, repeated groups, repeated members and passing-key scores before and after cleaning.
+- Review duplicate combinations in the paginated data preview without deleting records or changing the overall quality score.
+- Preserve composite configuration in recipes and Undo/Redo, and include an aggregate PDF page. Older recipes remain valid.
+- Add regression coverage for tuple collisions, incomplete keys, strict input validation and export behavior.
+
 ## 0.11.0 — advanced validation, key review and profiling reports
 
 - Add integer, nonnegative decimal and boolean syntax checks, plus opt-in exact single-column unique-key checks with before/after counts and repeated-key preview highlights.

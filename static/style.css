@@ -220,3 +220,13 @@ h3{font-size:14px;margin:0}
 
 .key-check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
 .key-check label{color:var(--fg);font-weight:600;cursor:pointer}.key-check input{flex:none}.key-check button{margin-left:auto}.key-note{font-size:12px;color:var(--muted);margin:0 0 12px}.profile-table{overflow-x:auto}.profile-table th{white-space:nowrap}
+
+.composite-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px;max-height:200px;overflow:auto;margin:14px 0}
+.composite-choice{display:flex;align-items:center;gap:8px;min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px}
+.composite-choice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.composite-choice input{flex:none;accent-color:#36d5ae}
+.composite-actions{flex-wrap:wrap;margin:10px 0}
+.composite-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.composite-metric{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:10px}
+.composite-metric span{font-size:.8rem;opacity:.8}
+.composite-metric strong{font-size:1.15rem}
