@@ -119,7 +119,7 @@ class TestStudio(unittest.TestCase):
 
     def test_multipage(self):
         raw=(','.join('c'+str(i) for i in range(18))+'\n'+','.join(['x']*18)).encode()
-        self.assertIn(b'/Count 4', self.request_data(raw,{},'pdf').data)
+        self.assertIn(b'/Count 5', self.request_data(raw,{},'pdf').data)
 
     def test_drop(self):
         self.assertEqual(self.request_data(b'id,x\nA,\nB,2\n',{1:{'method':'drop'}}).json['cleaned'],[['B','2']])

@@ -17,6 +17,7 @@ from recipes import validate_recipe, parse_recipe, MAX_RECIPE_BYTES
 from table_preview import preview_page
 from profiling import column_profiles, recommendations
 from review import record_review, summarize_review, review_rows
+from verification import parse_confirmations, decisions, pending, verification_summary
 from werkzeug.serving import make_server
 
 from engine import measures, clean, profile, read_table
@@ -97,8 +98,9 @@ def process():
                             measure=opts.get('measure', ''), rules=json.loads(opts.get('rules', '{}')))
             validate_recipe(dict(version=1, header=header, settings=settings), header, candidates)
         kind = opts.get('kind')
-        if kind not in (None, '', 'preview', 'recipe', 'pdf', 'csv', 'xlsx', 'review'):
+        if kind not in (None, '', 'preview', 'recipe', 'pdf', 'csv', 'xlsx', 'review', 'cleared'):
             raise ValueError('Choose a valid action.')
+        confirmed = parse_confirmations(opts.get('confirmations', '[]'))
         view = opts.get('view', 'cleaned')
         if kind == 'preview':
             if view not in ('raw', 'cleaned'):
@@ -109,12 +111,16 @@ def process():
         measure = int(settings['measure']) if settings['measure'] else None
         result, changes, details, insights, source = analyze(header, rows, candidates, trim, dedup, mode,
                                            settings['fill'], measure, json.dumps(settings['rules']), int(opts.get('focus') or -1), include_insights=kind in (None, '', 'pdf'), include_source=True)
-        records = record_review(rows, result, source) if kind in (None, '', 'pdf', 'preview', 'review') else None
+        records = record_review(rows, result, source) if kind in (None, '', 'pdf', 'preview', 'review', 'cleared') else None
+        attestations = decisions(data, name, result, records, details, confirmed) if records is not None else None
         if kind == 'preview':
-            return preview_page(header, result, candidates, settings['rules'], opts, records)
+            return preview_page(header, result, candidates, settings['rules'], opts, records, attestations)
+        if kind == 'cleared':
+            cleared = [row for row, record, cell in zip(result, records, attestations) if not pending(record, cell)]
+            return send_file(export(header, cleared, 'csv'), download_name='review-cleared.csv', as_attachment=True)
         if kind == 'review':
             fields = ['Cleaned record', 'Imported record', 'Column number', 'Column', 'Status', 'Missing-value rule', 'Replacement']
-            return send_file(export(fields, review_rows(header, result, details, records), 'csv'),
+            return send_file(export(fields, review_rows(header, result, details, records, attestations), 'csv'),
                              download_name='review-audit.csv', as_attachment=True)
         before, after = [profile(table, len(header)) for table in (rows, result)]
         if kind == 'recipe':
@@ -124,7 +130,7 @@ def process():
             return send_file(io.BytesIO(payload), mimetype='application/json', download_name='cleaning-recipe.json', as_attachment=True)
         if kind == 'pdf':
             summary = summarize_review(records, len(header), changes['filled'])
-            return send_file(report(before, after, changes, mode, trim, dedup, header, details, insights, summary), download_name='quality.pdf', as_attachment=True)
+            return send_file(report(before, after, changes, mode, trim, dedup, header, details, insights, summary, verification_summary(result, records, attestations, measure)), download_name='quality.pdf', as_attachment=True)
         if kind in ('csv', 'xlsx'):
             if not result:
                 raise ValueError('No rows left. Change the rules.')
@@ -133,7 +139,7 @@ def process():
             return send_file(export(header, result, kind, measure), download_name='cleaned.'+kind, as_attachment=True)
         raw_profile = column_profiles(rows, len(header))
         cleaned_profile = column_profiles(result, len(header))
-        return dict(review=dict(summary=summarize_review(records, len(header), changes['filled']), cleaned=records[:50]),
+        return dict(review=dict(summary=summarize_review(records, len(header), changes['filled']), cleaned=records[:50], attestations=attestations[:50], verification=verification_summary(result, records, attestations, measure)),
                     profiling=dict(raw=raw_profile, cleaned=cleaned_profile,
                                    recommendations=recommendations(cleaned_profile, candidates)),
                     insights=insights, details=details, candidates=candidates, header=header, before=before, after=after, changes=changes,

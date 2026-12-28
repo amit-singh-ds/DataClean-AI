@@ -41,3 +41,7 @@ Sidebar mein **Data profiling** open karo. Before/After se column-wise missing, 
 ## Review status (v0.9.0)
 
 Data preview → After mein **Review status** dekho. Filled cells highlighted hain aur Source number se imported record identify kar sakte ho. Filled ka matlab original source se verified nahi hai. **Show review rows** se blank ya filled cells wale records dekho. **Review audit CSV** download karne par sab affected retained cells ki list milti hai. Original file change nahi hoti. Actual sales revenue ke liye estimated amount ko source se verify karo.
+
+## Source checks (v0.10.0)
+
+Data preview → After → Show review rows. Filled cell ka original record check karo, phir Confirm source dabao agar value match karti hai. Undo check se confirmation hata sakte ho. Numeric column select karo, total mein observed aur user-checked numbers hi include honge; unchecked estimate, blanks aur invalid numbers exclude honge. Review-cleared CSV mein sirf woh rows aayengi jinmein blank ya unchecked replacement nahi hai. Normal CSV/Excel exports unchanged hain. App khud original documents verify nahi karti. Page reload ya new import se checks clear honge; pehle audit CSV download karo.

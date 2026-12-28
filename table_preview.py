@@ -4,12 +4,13 @@
 from collections import Counter
 
 from analysis_rules import category, normalized
+from verification import pending
 
 PAGE_SIZE = 50
-FILTERS = {'all', 'missing', 'duplicate', 'invalid', 'review', 'filled'}
+FILTERS = {'all', 'missing', 'duplicate', 'invalid', 'review', 'filled', 'pending'}
 
 
-def preview_page(header, rows, candidates, rules, opts, review=None):
+def preview_page(header, rows, candidates, rules, opts, review=None, attestations=None):
     """Row numbers are one-based positions in the selected before/after table."""
     query = opts.get('query', '')
     column = opts.get('column', '')
@@ -39,6 +40,9 @@ def preview_page(header, rows, candidates, rules, opts, review=None):
     for i, row in enumerate(rows, start=1):
         status = review[i-1] if review is not None else dict(
             source_record=i, filled=[], missing=[j for j,v in enumerate(row) if not v.strip()])
+        cells = attestations[i-1] if attestations is not None else {}
+        if row_filter == 'pending' and not pending(status, cells):
+            continue
         if row_filter == 'review' and not (status['filled'] or status['missing']):
             continue
         if row_filter == 'filled' and not status['filled']:
@@ -51,11 +55,11 @@ def preview_page(header, rows, candidates, rules, opts, review=None):
             continue
         if query and not any(query in row[j].casefold() for j in cols):
             continue
-        matches.append((i, row, status))
+        matches.append((i, row, status, cells))
     total = len(matches)
     pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
     page = min(page, pages)
     subset = matches[(page-1)*PAGE_SIZE:page*PAGE_SIZE]
-    return dict(rows=[row for _, row, _ in subset], row_numbers=[i for i, _, _ in subset],
-                review=[status for _, _, status in subset],
+    return dict(rows=[row for _, row, _, _ in subset], row_numbers=[i for i, _, _, _ in subset],
+                review=[status for _, _, status, _ in subset], attestations=[cells for _, _, _, cells in subset],
                 total=total, source_rows=len(rows), page=page, pages=pages, page_size=PAGE_SIZE)

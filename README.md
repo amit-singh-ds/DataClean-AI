@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.9.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.10.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
@@ -42,15 +42,27 @@ python app.py
 
 The browser opens a random loopback port. Stop with Ctrl+C. Use only on your own machine with trusted files. No database or cloud upload. Browser downloads and temporary files may persist locally. Do not expose this development server to a network.
 
-## Review retained replacements · 0.9.0
+## User source checks and reporting · 0.10.0
+
+![Synthetic demonstration of a user-confirmed replacement and included total](docs/source-checks.png)
+
+Open **Data preview → After**, then **Show review rows**. A filled cell offers **Confirm source**. Confirm only after comparing that exact replacement with a trustworthy original record outside the app. **Undo check** revokes a decision; use the **With filled replacements (After)** filter to revisit confirmed cells. A pending row contains any blank or unchecked replacement; a review-cleared row has neither. These are completion indicators, not proof of factual accuracy.
+
+Select a **Numeric column** (for example, Amount) in the sidebar to show its included total. The total sums observed numeric values plus user-checked numeric replacements, and explicitly excludes blank, unchecked and invalid values. Other columns do not influence that measure total. Do not call it certified revenue: original observed values, anomaly flags and source evidence still require analyst judgment. Values must be plain decimal strings up to 32 characters for this total; arithmetic uses decimal rather than binary floating point.
+
+**Review-cleared CSV** exports only rows with no blanks or unchecked replacements (header only when none qualify). Regular CSV and Excel exports are unchanged. **Review audit CSV** records `filled_user_confirmed`, `filled_unverified` or `missing`; the PDF adds a separate reporting page showing counts and the selected measure total. The audit is a user assertion, not independently verified evidence.
+
+Checks are retained in the browser tab during the current import session only, with a limit of 2,000 confirmation decisions. They are bound to the input bytes, file format, source-record position, column, missing-value method and exact replacement. They do not transfer to a changed file or changed replacement; a previous decision can reappear if the exact prior result is restored. Uploading a file, choosing a sample or reloading the page clears session decisions. Export the audit before ending a session. No source documents, notes, user identities or decisions are persisted by the server. Saved cleaning recipes do not include decisions.
+
+## Review retained replacements · 0.9.0 (historical overview)
 
 ![Review status with a median-filled amount visibly marked, source record number and review audit export](docs/review-status.png)
 
-A complete dataset is not necessarily an accurate one. In **Data preview → After**, the Review status panel counts retained rows with a filled or missing value, separately reporting how many cells were replaced and how many remain blank. A row with both is counted once. Each replacement is marked **Filled**, including median, mean, mode and custom substitutes; no replacement is treated as source-verified. Unchanged observed values are not automatically verified either.
+A complete dataset is not necessarily an accurate one. In **Data preview → After**, the Review status panel counts retained rows with a filled or missing value, separately reporting how many cells were replaced and how many remain blank. A row with both is counted once. Each replacement starts marked **Filled**, including median, mean, mode and custom substitutes; no replacement is automatically treated as source-verified. Unchanged observed values are not automatically verified either.
 
 The **Source** column is the one-based imported data-record position, excluding the header and skipped empty records, not a physical CSV line or worksheet row. Both rounds of duplicate removal retain the first matching entry and preserve its source position; deleted rows are excluded from review totals. Fill operations on removed rows are reported separately. Use **Show review rows** or the **With filled replacements (After)** filter to inspect the relevant rows. Switching to Before shows source data; no replacements appear there.
 
-**Review audit CSV** exports one row per retained filled or blank cell across the full cleaned table, with cleaned position, imported record position, column number/name, status, method and replacement. Review statuses are `filled_unverified` and `missing`; this is not an editable verification ledger. Review the original records before counting an estimate as actual sales revenue. The regular CSV/XLSX exports remain data-only and PDF includes the retained review counts. Preview filtering does not change exports. The audit CSV may contain imported data: keep it private when working with real datasets.
+**Review audit CSV** exports one row per retained filled or blank cell across the full cleaned table, with cleaned position, imported record position, column number/name, status, method and replacement. In v0.9.0 the only statuses were `filled_unverified` and `missing`; v0.10.0 additionally records user-confirmed replacements. Review the original records before counting an estimate as actual sales revenue. The regular CSV/XLSX exports remain data-only and PDF includes the retained review counts. Preview filtering does not change exports. The audit CSV may contain imported data: keep it private when working with real datasets.
 
 This feature responds to [community feedback](https://github.com/amit-singh-ds/DataClean-AI/issues/7). Version 0.9.0 was benchmarked on a synthetic 200,000-cell CSV (Linux, Python 3.12.16): 1.047 seconds without tracing and 34.45 MiB of peak traced Python allocations (7.235 seconds with tracing). These are development-environment observations, not total process memory or a real 4 GB Windows measurement.
 

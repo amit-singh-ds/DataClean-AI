@@ -8,12 +8,13 @@ This is a proposed direction, not a commitment to delivery dates.
 - Full dataset preview filters, column profiling, and review recommendations.
 - Interactive public sample demo.
 - Retained replacement review, imported-record mapping and review audit CSV.
+- Session-based source-check attestations, review-cleared export and measure reporting.
 
 ## Next
 - Test on a real 4 GB Windows laptop and document observed time and process memory.
 - Gather feedback from analysts using synthetic or anonymized examples.
 - Evaluate useful, non-destructive validation rules for additional formats and configurable identifier checks.
-- Evaluate a user-managed verification ledger for confirming against source records.
+- Evaluate persistent opt-in review records and source evidence references with privacy safeguards.
 - Explore profile summaries in PDF reports and file-size-friendly workflows, without increasing the default limits until measured.
 
 ## Principles
