@@ -43,9 +43,30 @@ def run(rows, memory=False):
                 seconds=round(elapsed,3),python_traced_peak_mib=round(peak/1024**2,2) if peak else None)
 
 
+def run_exports(rows):
+    """Measure data downloads separately from analysis and PDF reporting."""
+    source = synthetic(rows)
+    result = {}
+    for kind in ('csv', 'xlsx'):
+        started = time.perf_counter()
+        with app.test_client() as client:
+            response = client.post('/process', base_url='http://localhost', headers={'X-Local':'1'},
+                data={'file': (io.BytesIO(source), 'benchmark.csv'), 'trim':'1',
+                      'dedup':'1', 'mode':'keep', 'measure':'2', 'kind':kind})
+            elapsed = time.perf_counter() - started
+            assert response.status_code == 200, response.data[:300]
+            assert response.data.startswith(b'\xef\xbb\xbf' if kind == 'csv' else b'PK')
+            result[kind] = dict(seconds=round(elapsed,3), output_bytes=len(response.data))
+    return result
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--rows',type=int,default=20000,choices=range(1,20001),metavar='1..20000')
     parser.add_argument('--memory',action='store_true',help='Trace Python allocations (adds timing overhead).')
+    parser.add_argument('--exports',action='store_true',help='Also measure CSV and XLSX downloads without tracing.')
     args=parser.parse_args()
-    print(json.dumps(dict(platform=platform.system(),python=platform.python_version(),result=run(args.rows,args.memory)),indent=2))
+    report = dict(platform=platform.system(),python=platform.python_version(),result=run(args.rows,args.memory))
+    if args.exports:
+        report['exports'] = run_exports(args.rows)
+    print(json.dumps(report,indent=2))

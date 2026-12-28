@@ -3,6 +3,8 @@
 import csv
 import io
 import json
+import re
+from decimal import Decimal
 import threading
 import webbrowser
 from pathlib import Path
@@ -38,23 +40,58 @@ def index():
     return app.send_static_file('index.html')
 
 
+_PLAIN_DECIMAL = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)')
+_EXCEL_DECIMAL = re.compile(r'[+-]?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]*)?|\.[0-9]+)')
+_FORMULA_PREFIX = re.compile(r'^[\s\ufeff]*[=+\-@＝＋－＠]')
+_CONTROL_PREFIX = re.compile(r'^[ \ufeff]*[\t\r\n]')
+
+
+def csv_literal(value):
+    """Guard formula-like text while keeping plain signed decimals unchanged."""
+    if (_CONTROL_PREFIX.match(value) or
+            (_FORMULA_PREFIX.match(value) and not _PLAIN_DECIMAL.fullmatch(value.strip()))):
+        return "'" + value
+    return value
+
+
+def excel_number(value):
+    """Return a safe Excel number, or None to retain the original literal as text."""
+    text = value.strip()
+    if (len(text) > 32 or not _EXCEL_DECIMAL.fullmatch(text)
+            or sum(c.isdigit() for c in text) > 15):
+        return None
+    number = float(text)
+    # The strict, bounded decimal grammar excludes exponents, NaN and Infinity.
+    # Do not silently round values when converting to the spreadsheet type.
+    return number if Decimal(str(number)) == Decimal(text) else None
+
+
 def export(header, rows, kind, measure=None):
     out = io.BytesIO()
     if kind == 'csv':
-        stream = io.StringIO(newline='')
-        writer = csv.writer(stream)
-        for row in chain([header], rows):
-            writer.writerow(["'" + s if s.lstrip().startswith(('=', '+', '-', '@')) and not numeric(s) else s for s in row])
-        out.write(stream.getvalue().encode('utf-8-sig'))
+        # Write encoded rows directly into the byte buffer instead of retaining
+        # a second full Unicode document before encoding.
+        stream = io.TextIOWrapper(out, encoding='utf-8-sig', newline='')
+        try:
+            writer = csv.writer(stream)
+            for row in chain([header], rows):
+                writer.writerow([csv_literal(s) for s in row])
+        finally:
+            stream.detach()
     else:
         book = Workbook(write_only=True)
         sheet = book.create_sheet('Cleaned')
-        for pos, row in enumerate([header, *rows]):
+        for pos, row in enumerate(chain([header], rows)):
             cells = []
             for i, value in enumerate(row):
-                if pos and i == measure and (not value.strip() or numeric(value)):
-                    cells.append(float(value) if value.strip() else None)
-                    continue
+                if pos and i == measure:
+                    if not value.strip():
+                        cells.append(None)
+                        continue
+                    number = excel_number(value)
+                    if number is not None:
+                        cells.append(number)
+                        continue
                 cell = WriteOnlyCell(sheet, value=value)
                 cell.data_type = 's'
                 cells.append(cell)
@@ -62,14 +99,6 @@ def export(header, rows, kind, measure=None):
         book.save(out)
     out.seek(0)
     return out
-
-
-def numeric(value):
-    try:
-        float(value)
-        return True
-    except ValueError:
-        return False
 
 
 @app.post('/process')
@@ -122,21 +151,21 @@ def process():
             fields = ['Cleaned record', 'Imported record', 'Column number', 'Column', 'Status', 'Missing-value rule', 'Replacement']
             return send_file(export(fields, review_rows(header, result, details, records, attestations), 'csv'),
                              download_name='review-audit.csv', as_attachment=True)
-        before, after = [profile(table, len(header)) for table in (rows, result)]
         if kind == 'recipe':
             payload = json.dumps(dict(version=1, header=header, settings=settings), ensure_ascii=False, indent=2).encode('utf-8')
             if len(payload) > MAX_RECIPE_BYTES:
                 raise ValueError('Recipe exceeds 64 KiB.')
             return send_file(io.BytesIO(payload), mimetype='application/json', download_name='cleaning-recipe.json', as_attachment=True)
-        if kind == 'pdf':
-            summary = summarize_review(records, len(header), changes['filled'])
-            return send_file(report(before, after, changes, mode, trim, dedup, header, details, insights, summary, verification_summary(result, records, attestations, measure)), download_name='quality.pdf', as_attachment=True)
         if kind in ('csv', 'xlsx'):
             if not result:
                 raise ValueError('No rows left. Change the rules.')
-            if kind == 'xlsx' and any(len(s)>32767 for r in [header,*result] for s in r):
+            if kind == 'xlsx' and any(len(s)>32767 for r in chain([header], result) for s in r):
                 raise ValueError('Long cell. Export CSV instead.')
             return send_file(export(header, result, kind, measure), download_name='cleaned.'+kind, as_attachment=True)
+        before, after = [profile(table, len(header)) for table in (rows, result)]
+        if kind == 'pdf':
+            summary = summarize_review(records, len(header), changes['filled'])
+            return send_file(report(before, after, changes, mode, trim, dedup, header, details, insights, summary, verification_summary(result, records, attestations, measure)), download_name='quality.pdf', as_attachment=True)
         raw_profile = column_profiles(rows, len(header))
         cleaned_profile = column_profiles(result, len(header))
         return dict(review=dict(summary=summarize_review(records, len(header), changes['filled']), cleaned=records[:50], attestations=attestations[:50], verification=verification_summary(result, records, attestations, measure)),

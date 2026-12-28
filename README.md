@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.10.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.10.1** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
@@ -42,6 +42,14 @@ python app.py
 
 The browser opens a random loopback port. Stop with Ctrl+C. Use only on your own machine with trusted files. No database or cloud upload. Browser downloads and temporary files may persist locally. Do not expose this development server to a network.
 
+## Safer spreadsheet exports · 0.10.1
+
+The selected numeric Excel column now converts only supported plain decimal values (at most 15 digits, without leading-zero codes). Non-finite values, exponents, precision-sensitive strings and other unsupported replacements remain **literal text** instead of being rounded, erased or interpreted as formulas. Blank measure cells remain empty. Excel totals omit text cells; the separate reportable total may include user-confirmed decimals up to its independent 32-character limit. Review both before relying on a total.
+
+CSV exports apply an apostrophe guard to formula-like prefixes, including common full-width variants and leading tab, carriage-return or line-feed characters. Plain signed decimal values remain unchanged; this guard is not a guarantee about the behavior of every spreadsheet application. Prefer XLSX to preserve literal strings and inspect the file before use.
+
+CSV output is encoded directly into a byte buffer and ordinary CSV/XLSX and recipe downloads skip unused before/after quality calculations. The 5 MiB, 20,000-row and 200,000-cell input limits remain unchanged.
+
 ## User source checks and reporting · 0.10.0
 
 ![Synthetic demonstration of a user-confirmed replacement and included total](docs/source-checks.png)
@@ -76,7 +84,7 @@ Review recommendations are deterministic rules based on the current cleaned resu
 
 ### Performance benchmark
 
-Run `python benchmark.py` for a synthetic 20,000-row, 10-column CSV (200,000 cells, the current supported cell limit). It exercises the full local processing endpoint, including profiling and ML analytics. Run `python benchmark.py --memory` separately to trace peak Python allocations. On the development Linux environment with Python 3.12.16, the run took 1.041 seconds without tracing; peak traced Python allocations were 32.30 MiB (7.096 seconds with tracing). This is not total process RSS or a Windows/4 GB laptop measurement. Results depend on data, hardware and selected rules. No performance guarantee is implied.
+Run `python benchmark.py` for a synthetic 20,000-row, 10-column CSV (200,000 cells, the current supported cell limit). It exercises the full local processing endpoint, including profiling and ML analytics. Run `python benchmark.py --exports` to additionally time CSV and Excel downloads at the same size. Run `python benchmark.py --memory` separately to trace peak Python allocations. On the development Linux environment with Python 3.12.16, the run took 1.041 seconds without tracing; peak traced Python allocations were 32.30 MiB (7.096 seconds with tracing). This is not total process RSS or a Windows/4 GB laptop measurement. Results depend on data, hardware and selected rules. No performance guarantee is implied.
 
 CSV/XLSX exports, recipes and preview paging skip model training and profiling; PDF reports retain the existing analytical summary. The profiling view itself is not included in PDF exports; the retained replacement review summary is included as of v0.9.0.
 
@@ -159,7 +167,7 @@ Under Numeric column select Amount before exporting the sample. The local rule s
 
 - UTF-8 comma-separated CSV with optional BOM, or first worksheet of XLSX. Blank CSV lines are skipped. Use unique, nonblank headers and rectangular data. No XLS, macros or formula processing. Paste formulas as values first.
 - 5 MiB input, 24 MiB expanded workbook, 100 columns, 20,000 data rows and 200,000 data cells, whichever comes first. Preview shows up to 50 rows per page and searches all imported rows. Column bars use the original row count as a common scale. These caps target modest hardware. Memory usage varies by file.
-- Values are processed as text. Workbook styles, types, formatting and other sheets are discarded. Store IDs as text before import. Excel output defaults to text cells. Convert numeric measures explicitly before calculating. CSV prefixes an apostrophe to nonnumeric values starting with =, +, - or @ after whitespace. Prefer XLSX to preserve literal strings. Inspect results before opening in other software.
+- Values are processed as text. Workbook styles, types, formatting and other sheets are discarded. Store IDs as text before import. Excel output defaults to text cells. Convert numeric measures explicitly before calculating. CSV uses a conservative apostrophe guard for formula-like prefixes and leading tab/CR/LF. Prefer XLSX to preserve literal strings. Inspect results before opening in other software.
 - engine.py handles parsing, cleaning and scoring. app.py serves the local API and creates exports. static/ uses plain browser JavaScript and CSS. No bundler.
 
 ## Development
