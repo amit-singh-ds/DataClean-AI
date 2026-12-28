@@ -160,7 +160,7 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
             line(40,797,'DATACLEAN AI    /    COLUMN PROFILING',11,'F2',mint)
             line(40,757,'Column quality and key checks',23,'F2','1 1 1')
             line(40,705,'Before to after | score = nonblank cells passing configured checks / all rows x 100.',10)
-            line(40,688,'A duplicate member is counted once in the score even if its format is also invalid.',10)
+            line(40,688,'Each failing nonblank cell is counted once, even if multiple checks fail.',10)
             def pair(a, b):
                 return f"{a if a is not None else 'N/A'} to {b if b is not None else 'N/A'}"
             for j in range(min(8, len(header)-start)):
@@ -172,7 +172,8 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
                 line(50,y+1,f"Nonblank: {pair(p['present'], q['present'])}     Distinct: {pair(p['distinct'], q['distinct'])}     Single-occurrence: {pair(p['unique'], q['unique'])}",9)
                 line(50,y-13,f"Completeness (%): {pair(p['completeness'], q['completeness'])}     Invalid format: {pair(v['invalid'], w['invalid'])}",9)
                 key = 'off' if not w['unique'] else pair(v['duplicate_members'], w['duplicate_members'])
-                line(50,y-27,f"Format: {w['check']}     Repeated key members: {key}",9)
+                custom = pair(v.get('custom_invalid',0), w.get('custom_invalid',0)) if w.get('constraint') else 'off'
+                line(50,y-27,f"Format: {w['check']}     Repeated key members: {key}     Custom failures: {custom}",9)
             line(40,61,'Text-only checks measure completeness. Rule scores do not establish factual accuracy.',9)
             line(40,42,'No raw frequency values are printed in this summary.',9,'F1',green)
             line(502,42,f'{len(streams)+1:02} / {pages:02}',9)
@@ -228,3 +229,4 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
     out.write(b'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n'%(count,start))
     out.seek(0)
     return out
+

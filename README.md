@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.13.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.14.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
@@ -113,6 +113,10 @@ For mixed numeric fields, select **Number · decimal** in Column studio to flag 
 
 Preview filters never remove data and do not alter exports or the quality score. Duplicate-group review includes every member of an exactly matching row group. It differs from the dashboard duplicate count, which counts extra copies only. Preview requests are processed locally without keeping a cached dataset on the server. Cleaned-page requests recompute the cleaning rules and skip model training; this trades a little repeated processing for bounded memory and privacy.
 
+## Business validation · 0.14.0
+
+In Column studio, apply an inclusive decimal range (one or both bounds) or an exact, case-sensitive permitted list (up to 20 entries, 100 characters each) to any column. For example, require Amount between 0 and 10000, or Status to be Pending or Completed. Range checks accept bounded plain decimal text, not currency symbols or scientific notation. Blanks are counted separately. The before/after failure counts, filtered preview, column rule score and PDF summary reflect these constraints without modifying records or the overall quality score. One constraint per column; clearing the constraint leaves other column rules intact. Use Undo/Redo or save a recipe/workflow to reuse settings. Custom permitted values may be sensitive; never publish private recipes.
+
 ## Portable cleaning workflows · 0.13.0
 
 In **Workflows**, give the current successful rules a name and choose **Save checkpoint**. Save up to ten checkpoints, then **Download workflow** to keep the session's rule history in a JSON file (256 KiB maximum). Later, import the original or another compatible dataset and **Import workflow**. The file must match the column names and order, and every checkpoint is validated against the current dataset. Choose Restore to apply one checkpoint; Undo/Redo still works.
@@ -204,3 +208,4 @@ Developed by **[Amit Kumar Singh](https://github.com/amit-singh-ds)**, a Data Sc
 ## License
 
 This distribution is licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Earlier MIT-licensed copies retain their original terms.
+

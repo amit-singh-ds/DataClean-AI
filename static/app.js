@@ -28,6 +28,8 @@ function setPreviewBusy(busy){
   $('compositeChoices').querySelectorAll('input').forEach(e=>e.disabled=busy);
   $('clearComposite').disabled=busy || !compositeKey.length;
   $('applyComposite').disabled=busy || !validCompositeDraft();
+  for(const id of ['constraintType','constraintMin','constraintMax','constraintValues','applyConstraint'])$(id).disabled=busy;
+  $('reviewConstraint').disabled=busy||!data||!(data.validation.raw[current]?.custom_invalid||data.validation.cleaned[current]?.custom_invalid);
   $('reviewKeys').disabled=busy || !data || !(data.validation.raw[current]?.duplicate_members || data.validation.cleaned[current]?.duplicate_members);
   $('table').querySelectorAll('.confirm-cell').forEach(b=>b.disabled=busy);
   $('prevPage').disabled=busy || !previewData || previewData.page<=1;
@@ -69,7 +71,7 @@ function preview(){
       const filled=status.filled.includes(j);
       const cell=add(tr,'td',value.trim()?value:'Missing',filled?'filled-cell':value.trim()?'':'empty');
       cell.title=filled?'Filled by a cleaning rule; not source-verified: '+value:value.trim()?value:'Missing';
-      if(d.key_flags?.[i]?.includes(j))add(cell,'span',previewSpec.filter==='composite'?'Repeated combination':'Repeated key','filled-tag');
+      if(d.key_flags?.[i]?.includes(j))add(cell,'span',previewSpec.filter==='custom'?'Constraint failed':previewSpec.filter==='composite'?'Repeated combination':'Repeated key','filled-tag');
       if(filled){
         const decision=d.attestations[i][String(j)];
         add(cell,'span',decision?.confirmed?'User checked':'Filled','filled-tag'+(decision?.confirmed?' checked-tag':''));
@@ -428,7 +430,7 @@ function renderProfile(){
   }
   table.replaceChildren();
   const head=add(table,'thead'), tr=add(head,'tr');
-  for(const label of ['Column','Nonblank','Missing','Completeness','Distinct','Single-occurrence','Rule score','Invalid','Repeated keys'])add(tr,'th',label);
+  for(const label of ['Column','Nonblank','Missing','Completeness','Distinct','Single-occurrence','Rule score','Invalid','Repeated keys','Custom failures'])add(tr,'th',label);
   const body=add(table,'tbody');
   cols.forEach((c,i)=>{
     const row=add(body,'tr');
@@ -439,6 +441,8 @@ function renderProfile(){
     const cell=add(row,'td',c.completeness===null?'N/A':c.completeness+'%');
     if(c.completeness!==null){const track=add(cell,'div','','profile-track');add(track,'i').style.width=c.completeness+'%'}
     add(row,'td',c.distinct);add(row,'td',c.unique);
+    const v=validation[i];
+    for(const n of [v.score??'N/A', v.invalid, v.unique?v.duplicate_members:'Off',v.constraint?v.custom_invalid:'Off'])add(row,'td',n);
   });
   const c=cols[profileColumn], freq=$('profileFrequency');freq.replaceChildren();
   $('profileField').textContent=data.header[profileColumn];
@@ -533,7 +537,7 @@ for(const id of ['method','check','uniqueKey'])$(id).onchange=()=>{
   }
   const method=!['auto','text','number'].includes($('check').value)
     && ['mean','median'].includes($('method').value)?'keep':$('method').value;
-  rules[current]={method,check:$('check').value,unique:$('uniqueKey').checked};
+  rules[current]={...(rules[current]||{}),method,check:$('check').value,unique:$('uniqueKey').checked};
   commit();
 };
 function updateWorkflowControls(){
@@ -666,7 +670,7 @@ $('reviewComposite').onclick=async()=>{
 };
 function studio(){
   const {details,header,before,after,validation}=data;
-  const total=details.reduce((sum,d,i)=>sum+d.invalid+d.outliers+validation.cleaned[i].duplicate_members,0);
+  const total=details.reduce((sum,d,i)=>sum+d.invalid+d.outliers+validation.cleaned[i].duplicate_members+validation.cleaned[i].custom_invalid,0);
   $('summary').textContent=total+' flag events · '+Object.keys(rules).length+' custom rules';
   const list=$('columns');
   const offset=list.scrollTop;
@@ -676,7 +680,7 @@ function studio(){
     item.setAttribute('aria-pressed',String(i===current));
     const label=add(item,'span',header[i]+(rules[i]?' •':''));
     label.title=header[i];
-    const count=d.invalid+d.outliers+validation.cleaned[i].duplicate_members;
+    const count=d.invalid+d.outliers+validation.cleaned[i].duplicate_members+validation.cleaned[i].custom_invalid;
     add(item,'small',count?count+' flagged':d.kind,count?'flag':'');
     item.onclick=()=>{current=i;studio();$('columns').children[i].focus({preventScroll:true})};
   });
@@ -685,6 +689,14 @@ function studio(){
   $('field').textContent=header[current];
   $('check').value=setting.check||'auto';
   $('uniqueKey').checked=Boolean(setting.unique);
+  const constraint=setting.constraint;
+  $('constraintType').value=constraint?.type||'';
+  $('constraintMin').value=constraint?.min||'';
+  $('constraintMax').value=constraint?.max||'';
+  $('constraintValues').value=constraint?.values?.join('\n')||'';
+  constraintFields();
+  $('constraintStatus').textContent=constraint?'Custom failures: '+validation.raw[current].custom_invalid+' → '+validation.cleaned[current].custom_invalid:'No custom constraint applied.';
+  $('reviewConstraint').disabled=previewBusy||!(validation.raw[current].custom_invalid||validation.cleaned[current].custom_invalid);
   $('reviewKeys').disabled=previewBusy || !(validation.raw[current].duplicate_members || validation.cleaned[current].duplicate_members);
   const select=$('method');
   select.replaceChildren(new Option('Use sidebar rule','default'),new Option('Keep empty','keep'));
@@ -711,6 +723,43 @@ function studio(){
   const v=validation.raw[current], w=validation.cleaned[current];
   $('validationFindings').textContent='Rule score '+(v.score??'N/A')+' → '+(w.score??'N/A')+' / 100 · Invalid format '+v.invalid+' → '+w.invalid+' · '+(w.unique?'Repeated key members '+v.duplicate_members+' → '+w.duplicate_members+' ('+w.duplicate_groups+' groups after)':'Unique-key check off');
 }
+function decimalOrder(a,b){
+  const places=Math.max((a.split('.')[1]||'').length,(b.split('.')[1]||'').length);
+  const scaled=v=>{
+    const [whole,fraction='']=v.replace(/^[+-]/,'').split('.');
+    return BigInt((whole||'0')+fraction.padEnd(places,'0'))*(v.startsWith('-')?-1n:1n);
+  };
+  return scaled(a)>scaled(b);
+}
+function constraintFields(){
+  $('rangeFields').hidden=$('constraintType').value!=='range';
+  $('allowedFields').hidden=$('constraintType').value!=='allowed';
+}
+$('constraintType').onchange=constraintFields;
+$('applyConstraint').onclick=()=>{
+  if(previewBusy||!data)return;
+  const type=$('constraintType').value;
+  const rule={...(rules[current]||{})};
+  const invalid=message=>{$('constraintStatus').textContent=message;};
+  if(type==='range'){
+    const min=$('constraintMin').value.trim(),max=$('constraintMax').value.trim();
+    const decimal=/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/;
+    if((!min&&!max)||(min&&!decimal.test(min))||(max&&!decimal.test(max))||(min&&max&&decimalOrder(min,max)))return invalid('Enter valid inclusive bounds.');
+    rule.constraint={type,min,max};
+  }else if(type==='allowed'){
+    const values=$('constraintValues').value.split(/\r?\n/).filter(v=>v.trim());
+    if(!values.length||values.length>20||new Set(values).size!==values.length||values.some(v=>[...v].length>100))return invalid('Enter 1–20 distinct permitted values, up to 100 characters each.');
+    rule.constraint={type,values};
+  }else delete rule.constraint;
+  rules[current]=rule;
+  commit();
+};
+$('reviewConstraint').onclick=()=>{
+  if(previewBusy)return;
+  const target=data.validation.cleaned[current].custom_invalid?'cleaned':'raw';
+  requestPreview(1,{query:'',column:String(current),filter:'custom'},target);
+  $('preview').scrollIntoView({block:'start'});
+};
 $('reviewKeys').onclick=()=>{
   const target=data.validation.cleaned[current].duplicate_members?'cleaned':'raw';
   requestPreview(1,{query:'',column:String(current),filter:'key'},target);
@@ -787,3 +836,4 @@ $('smart').onclick=()=>{
   commit();
 };
 run();
+

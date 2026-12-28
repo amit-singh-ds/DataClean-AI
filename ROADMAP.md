@@ -3,6 +3,7 @@
 This is a proposed direction, not a commitment to delivery dates.
 
 ## Available
+- Opt-in per-column numeric range and permitted-value checks, failure review, recipe persistence and aggregate PDF counts.
 - Explicit named workflow checkpoints with portable JSON import/export and restore; no raw records saved.
 - Offline CSV and XLSX cleaning, review and exports.
 - Local rule-based quality scoring, per-column rules, recipes and offline ML insights.
@@ -28,3 +29,4 @@ This is a proposed direction, not a commitment to delivery dates.
 - Reproducible tests and published limitations.
 
 Have a reproducible problem or workflow idea? Open a GitHub issue with a minimal synthetic example. Never submit sensitive data.
+

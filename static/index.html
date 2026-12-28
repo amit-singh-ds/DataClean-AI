@@ -19,7 +19,7 @@
 <div class="group recipe-actions"><button disabled data-kind="recipe">Save rules</button><button disabled id="loadRecipe">Load rules</button></div>
 <input hidden id="recipeFile" type="file" accept=".json,application/json">
 <p>Reuse settings on files with matching columns. JSON includes column names and replacement text, but no data rows.</p></section>
-<footer><span class="dot"></span> Local processing <small>v0.13.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
+<footer><span class="dot"></span> Local processing <small>v0.14.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
 <main>
 <header class="flex"><div><small class="eyebrow">WORKSPACE</small><h1>Data overview</h1></div>
 <div class="group"><button id="theme" aria-label="Toggle light and dark theme" title="Switch theme" data-icon="sun"></button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button><button id="demo">Try sample</button><button class="primary" id="upload" data-icon="upload">Import file</button><input hidden type="file" id="file" accept=".csv,.xlsx"></div></header>
@@ -77,6 +77,13 @@
 <div class="controls"><label>Missing cells<select id="method"></select></label>
 <label>Format check<select id="check"><option value="auto">Auto detect</option><option value="text">Text · no check</option><option value="number">Number · decimal</option><option value="integer">Integer · whole number</option><option value="nonnegative">Nonnegative decimal · no minus sign</option><option value="boolean">Boolean · true/false, yes/no, 1/0</option><option value="email">Email address</option><option value="phone">Phone number</option><option value="date">Date · year first</option><option value="dmy">Date · day first</option><option value="mdy">Date · month first</option></select></label></div>
 <div class="key-check"><label for="uniqueKey">Require unique nonblank values</label><input id="uniqueKey" type="checkbox"><button id="reviewKeys" disabled>Review repeated keys</button></div><p class="key-note">Enable only for a field that must identify each row. Repeated customer IDs may be valid in transaction tables. Exact text matches are flagged, not deleted.</p>
+<div class="custom-check">
+<h3>Business validation</h3><p class="key-note">Flag values outside a range or an exact permitted list. Blanks are counted separately. No records are changed by these checks.</p>
+<label>Constraint<select id="constraintType"><option value="">None</option><option value="range">Numeric range (inclusive)</option><option value="allowed">Permitted values (exact text)</option></select></label>
+<div id="rangeFields" class="controls" hidden><label>Minimum (optional)<input id="constraintMin" maxlength="64" placeholder="0"></label><label>Maximum (optional)<input id="constraintMax" maxlength="64" placeholder="100"></label></div>
+<label id="allowedFields" hidden>One permitted value per line<textarea id="constraintValues" maxlength="2020" rows="4" placeholder="Pending&#10;Completed"></textarea></label>
+<div class="group composite-actions"><button id="applyConstraint">Apply constraint</button><button id="reviewConstraint" disabled>Review failed values</button></div>
+<p id="constraintStatus" role="status" class="note"></p></div>
 <div id="stats"></div><p id="findings" aria-live="polite"></p><p id="validationFindings" aria-live="polite"></p>
 </div></div>
 <p>Observed statistics and format/outlier examples use the initial trim and duplicate stage; validation and key counts compare the original and final tables. Key checks do not change cleaning rules.</p>
@@ -97,7 +104,7 @@
 <form id="previewForm" class="preview-tools">
 <label>Search rows<input id="rowQuery" maxlength="200" placeholder="Find text or numbers…"></label>
 <label>Search column<select id="rowColumn"><option value="">All columns</option></select></label>
-<label>Show rows<select id="rowFilter"><option value="all">All rows</option><option value="missing">With missing cells</option><option value="duplicate">Duplicate group members</option><option value="invalid">With invalid formats</option><option value="key">Repeated configured keys</option><option value="composite">Repeated composite combinations</option><option value="pending">Pending source checks or blanks</option><option value="review">All filled or missing rows</option><option value="filled">With filled replacements (After)</option></select></label>
+<label>Show rows<select id="rowFilter"><option value="all">All rows</option><option value="missing">With missing cells</option><option value="duplicate">Duplicate group members</option><option value="invalid">With invalid formats</option><option value="custom">Failed business constraints</option><option value="key">Repeated configured keys</option><option value="composite">Repeated composite combinations</option><option value="pending">Pending source checks or blanks</option><option value="review">All filled or missing rows</option><option value="filled">With filled replacements (After)</option></select></label>
 <button type="submit" id="applyPreview" class="primary">Apply</button><button type="button" id="clearPreview">Clear</button>
 </form>
 <div class="flex preview-meta"><p id="caption" aria-live="polite"></p><div class="group"><button id="prevPage" disabled aria-label="Previous page">‹ Previous</button><small id="pageLabel"></small><button id="nextPage" disabled aria-label="Next page">Next ›</button></div></div>
@@ -106,3 +113,4 @@
 <p class="note">Score = completeness × distinct row share × 100. Check accuracy separately. Your original file stays unchanged.</p>
 </article></main>
 <script src="/static/app.js"></script></body></html>
+

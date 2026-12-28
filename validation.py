@@ -4,6 +4,7 @@
 from collections import Counter
 
 from analysis_rules import category, normalized
+from custom_checks import constraint_test
 
 
 def checks_for(header, candidates, rules):
@@ -31,7 +32,9 @@ def validation_columns(header, rows, candidates, rules):
     for i, check in enumerate(checks):
         require_unique = rules.get(str(i), {}).get('unique', False)
         groups = Counter(row[i] for row in rows if row[i].strip()) if require_unique else {}
-        missing = invalid = duplicate = flagged = 0
+        constraint = rules.get(str(i), {}).get('constraint')
+        passes = constraint_test(constraint)
+        missing = invalid = duplicate = flagged = custom_invalid = 0
         for row in rows:
             value = row[i]
             if not value.strip():
@@ -41,10 +44,13 @@ def validation_columns(header, rows, candidates, rules):
             repeated = require_unique and groups[value] > 1
             invalid += bad
             duplicate += repeated
-            flagged += bad or repeated
+            custom_bad = not passes(value)
+            custom_invalid += custom_bad
+            flagged += bad or repeated or custom_bad
         passing = len(rows) - missing - flagged
         result.append(dict(check=check, unique=bool(require_unique),
                            missing=missing, invalid=invalid, duplicate_members=duplicate,
+                           custom_invalid=custom_invalid, constraint=constraint['type'] if constraint else None,
                            duplicate_groups=sum(n > 1 for n in groups.values()),
                            flagged=flagged, passing=passing,
                            score=round(100 * passing / len(rows), 1) if rows else None))
@@ -73,3 +79,4 @@ def composite_summary(rows, columns):
                 duplicate_members=duplicates, duplicate_groups=sum(n > 1 for n in groups.values()),
                 passing=complete-duplicates,
                 score=round(100*(complete-duplicates)/len(rows), 1) if rows else None)
+
