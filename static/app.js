@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let source, data, view = 'cleaned', version = 0, timer;
+const confirmations = new Set();
 
 function add(parent, tag, value = '', css = '') {
   const el = document.createElement(tag);
@@ -20,14 +21,15 @@ function cancelPreview(){
 function setPreviewBusy(busy){
   previewBusy=busy;
   for(const id of ['rowQuery','rowColumn','rowFilter','applyPreview','clearPreview','raw','cleaned'])$(id).disabled=busy;
-  $('reviewRows').disabled=busy || !data || !data.review.summary.review_rows;
+  $('reviewRows').disabled=busy || !data || !data.review.verification.pending_rows;
+  $('table').querySelectorAll('.confirm-cell').forEach(b=>b.disabled=busy);
   $('prevPage').disabled=busy || !previewData || previewData.page<=1;
   $('nextPage').disabled=busy || !previewData || previewData.page>=previewData.pages;
 }
 function defaultPreview(){
   const count=(view==='raw'?data.before:data.after).rows;
   const review=view==='raw'?data.raw.map((row,i)=>({source_record:i+1,filled:[],missing:row.flatMap((v,j)=>v.trim()?[]:[j])})):data.review.cleaned;
-  return {rows:data[view],row_numbers:data[view].map((_,i)=>i+1),review,total:count,source_rows:count,page:1,pages:Math.max(1,Math.ceil(count/50)),page_size:50};
+  return {rows:data[view],attestations:view==='raw'?data.raw.map(()=>({})):data.review.attestations,row_numbers:data[view].map((_,i)=>i+1),review,total:count,source_rows:count,page:1,pages:Math.max(1,Math.ceil(count/50)),page_size:50};
 }
 function resetPreview(){
   previewSpec={query:'',column:'',filter:'all'};
@@ -60,7 +62,17 @@ function preview(){
       const filled=status.filled.includes(j);
       const cell=add(tr,'td',value.trim()?value:'Missing',filled?'filled-cell':value.trim()?'':'empty');
       cell.title=filled?'Filled by a cleaning rule; not source-verified: '+value:value.trim()?value:'Missing';
-      if(filled)add(cell,'span','Filled','filled-tag');
+      if(filled){
+        const decision=d.attestations[i][String(j)];
+        add(cell,'span',decision?.confirmed?'User checked':'Filled','filled-tag'+(decision?.confirmed?' checked-tag':''));
+        if(decision){
+          const button=add(cell,'button',decision.confirmed?'Undo check':'Confirm source','confirm-cell');
+          button.type='button';
+          button.setAttribute('aria-label',(decision.confirmed?'Undo source check':'Confirm source')+' for '+data.header[j]+', imported record '+status.source_record);
+          button.onclick=()=>toggleConfirmation(decision);
+          if(decision.confirmed)cell.title='User attested this replacement matches their source. Not independently verified: '+value;
+        }
+      }
     });
   });
   if(!d.rows.length)$('previewStatus').textContent='No matching rows.';
@@ -75,6 +87,7 @@ function requestBody(kind){
   body.append('kind',kind);
   body.append('focus',$('focus').value);
   body.append('rules',JSON.stringify(rules));
+  body.append('confirmations',JSON.stringify([...confirmations]));
   return body;
 }
 async function requestPreview(page,spec=previewSpec,target=view){
@@ -114,16 +127,43 @@ $('clearPreview').onclick=()=>{if(!previewBusy)resetPreview()};
 $('prevPage').onclick=()=>requestPreview(previewData.page-1);
 $('nextPage').onclick=()=>requestPreview(previewData.page+1);
 
-$('reviewRows').onclick=()=>requestPreview(1,{query:'',column:'',filter:'review'},'cleaned');
+$('reviewRows').onclick=()=>requestPreview(1,{query:'',column:'',filter:'pending'},'cleaned');
 function renderReview(){
   const s=data.review.summary;
-  $('reviewCount').textContent=s.review_rows;
+  const v=data.review.verification;
+  $('reviewCount').textContent=v.pending_rows;
+  $('confirmedCount').textContent=v.confirmed;
+  $('clearedCount').textContent=v.cleared_rows;
+  const m=v.measure;
+  $('measureReport').hidden=!m;
+  $('measurePrompt').hidden=!!m;
+  if(m){
+    $('measureLabel').textContent=data.header[m.column]+' · Included total';
+    $('measureTotal').textContent=m.total;
+    $('measureDetail').textContent=m.observed+' observed + '+m.confirmed+' user-checked values · Excluded: '+m.unconfirmed+' unconfirmed, '+m.missing+' blank, '+m.invalid+' invalid.';
+  }
   $('filledCount').textContent=s.filled_cells;
   $('blankCount').textContent=s.missing_cells;
   $('reviewDetail').textContent=s.filled_rows+' '+(s.filled_rows===1?'row':'rows')+' with replacements · '+s.missing_rows+' '+(s.missing_rows===1?'row':'rows')+' with blanks'+
-    (s.excluded_fills?' · '+s.excluded_fills+' fill operations on removed rows':'')+'. No source verification performed.';
+    (s.excluded_fills?' · '+s.excluded_fills+' fill operations on removed rows':'')+'. Source checks are user attestations, not independent verification.';
 }
 
+async function toggleConfirmation(decision){
+  if(previewBusy)return;
+  if(decision.confirmed)confirmations.delete(decision.token);
+  else{
+    if(confirmations.size>=data.review.verification.max_confirmations){
+      $('previewStatus').textContent='Review limit reached. Export the audit before starting a new session.';
+      return;
+    }
+    if(!window.confirm('Have you checked the original source and confirmed this replacement matches it? Do not confirm an estimate without evidence.'))return;
+    confirmations.add(decision.token);
+  }
+  const spec={...previewSpec}, page=previewData.page;
+  const target=view, ticket=version+1;
+  await run();
+  if(ticket===version&&data&&!previewBusy)await requestPreview(page,spec,target);
+}
 function render() {
   const {before,after,changes,header,candidates} = data;
   const select = $('measure');
@@ -178,7 +218,7 @@ async function run(kind = '', recipe = null) {
       if (data) {renderInsights();renderProfile();}
       const a = document.createElement('a');
       a.href = URL.createObjectURL(result);
-      a.download = kind === 'pdf' ? 'quality.pdf' : kind === 'recipe' ? 'cleaning-recipe.json' : kind === 'review' ? 'review-audit.csv' : 'cleaned.'+kind;
+      a.download = kind === 'pdf' ? 'quality.pdf' : kind === 'recipe' ? 'cleaning-recipe.json' : kind === 'review' ? 'review-audit.csv' : kind === 'cleared' ? 'review-cleared.csv' : 'cleaned.'+kind;
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     } else {
@@ -193,7 +233,7 @@ async function run(kind = '', recipe = null) {
       render();
     }
     $('status').textContent = recipe !== null ? 'Recipe applied. Review the result before exporting.' : data.after.rows ? '' : 'No rows left. Change the cleaning rules.';
-    buttons.forEach(b => b.disabled = !data.after.rows && !['pdf','recipe','review'].includes(b.dataset.kind));
+    buttons.forEach(b => b.disabled = !data.after.rows && !['pdf','recipe','review','cleared'].includes(b.dataset.kind));
     $('loadRecipe').disabled=false;
     setPreviewBusy(false);
     if(kind)$('previewStatus').textContent='';
@@ -202,7 +242,7 @@ async function run(kind = '', recipe = null) {
     $('status').textContent = err.message;
     if (!kind && recipe === null) document.querySelector('article').hidden = true;
     else if (data) {
-      buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe','review'].includes(b.dataset.kind));
+      buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe','review','cleared'].includes(b.dataset.kind));
       $('loadRecipe').disabled=false;
       renderInsights();
       renderProfile();
@@ -212,6 +252,7 @@ async function run(kind = '', recipe = null) {
 }
 
 function load(file, demo=false) {
+  confirmations.clear();
   defaults();
   $('focus').replaceChildren();
   if(demo)$('focus').add(new Option('Amount','2'));

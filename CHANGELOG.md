@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0 — user source checks and review reporting
+
+- Let users confirm or revoke an exact retained replacement after checking a source outside the app. Session decisions are bounded and tied to source bytes, record position, method and value.
+- Filter pending checks; distinguish observed numeric values, user-confirmed replacements, unconfirmed replacements, blanks and invalid values in measure totals.
+- Add review-cleared CSV, updated review audit statuses and a dedicated PDF reporting page. Normal data exports and quality score remain unchanged.
+- Add API regression tests and browser smoke coverage; no automatic source verification or persistent ledger.
+
 ## 0.9.0 — retained replacement review
 
 - Trace retained rows to imported data-record numbers through trimming, both duplicate-removal passes and row deletion.

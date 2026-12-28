@@ -40,11 +40,39 @@ try:
         page.locator('#preview').evaluate("el=>el.scrollIntoView({behavior:'instant'})")
         page.wait_for_timeout(400)
         page.mouse.move(10,10)
-        page.screenshot(path='docs/review-status.png')
+        page.select_option('#measure','2')
+        page.wait_for_selector('#measureReport:not([hidden])')
+        page.click('#reviewRows')
+        page.wait_for_selector('#caption:text("1 matching rows")')
+        prior=page.locator('#measureTotal').inner_text()
+        page.once('dialog',lambda d:d.accept())
+        page.click('#table .confirm-cell')
+        page.wait_for_selector('#confirmedCount:text-is("1")')
+        page.wait_for_selector('#caption:text("0 of 0 matching rows")')
+        assert float(page.locator('#measureTotal').inner_text())==float(prior)+1069
+        assert page.locator('#reviewCount').inner_text()=='0'
+        with page.expect_download() as download:
+            page.click('[data-kind=cleared]')
+        with download.value.path().open(encoding='utf-8-sig',newline='') as handle:
+            assert len(list(csv.reader(handle)))==41
+        page.select_option('#rowFilter','filled')
+        page.click('#applyPreview')
+        page.wait_for_selector('#table .checked-tag')
+        page.locator('#preview').evaluate("el=>el.scrollIntoView({behavior:'instant'})")
+        page.wait_for_timeout(300)
+        page.screenshot(path='docs/source-checks.png')
+        page.click('#table .confirm-cell')
+        page.wait_for_selector('#confirmedCount:text-is("0")')
+        page.wait_for_selector('#table .filled-tag:text-is("Filled")')
+        assert page.locator('#measureTotal').inner_text()==prior
+        page.click('#reviewRows')
+        page.wait_for_selector('#caption:text("1 matching rows")')
         page.click('#raw')
         page.wait_for_selector('#raw.active')
         assert page.locator('#table .filled-tag').count()==0
         assert page.locator('#table .empty').count()==1
+        page.click('#undo')
+        page.wait_for_selector('#measurePrompt:not([hidden])')
         page.click('#undo')
         page.wait_for_selector('#blankCount:text-is("1")')
         assert page.locator('#filledCount').inner_text()=='0'

@@ -70,7 +70,7 @@ class ReviewTests(unittest.TestCase):
     def test_pdf_summary(self):
         r=self.request(kind='pdf')
         self.assertEqual(r.status_code,200)
-        for line in ('Retained cells: 2 filled, 1 blank | 3 rows need review',
+        for line in ('Retained cells: 2 filled, 1 blank | 3 rows with fills or blanks',
                      'Fill operations on removed rows: 1. No source verification performed.'):
             self.assertIn(line.encode('ascii').hex().encode('ascii'),r.data)
 

@@ -4,7 +4,7 @@
 import io
 
 
-def report(before, after, changes, mode, trim, dedup, header, details, insights=None, review=None):
+def report(before, after, changes, mode, trim, dedup, header, details, insights=None, review=None, verification=None):
     commands = ['0.06 0.14 0.21 rg 0 675 595 167 re f']
 
     def line(x, y, text, size=13, font='F1', color='.08 .19 .26'):
@@ -56,14 +56,14 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
         line(x+13, y+23, changes[key], 18, 'F2', green)
         line(x+83, y+24, label, 11)
     if review is not None:
-        line(42, 177, f"Retained cells: {review['filled_cells']} filled, {review['missing_cells']} blank | {review['review_rows']} rows need review", 11, 'F2', green)
+        line(42, 177, f"Retained cells: {review['filled_cells']} filled, {review['missing_cells']} blank | {review['review_rows']} rows with fills or blanks", 11, 'F2', green)
         line(42, 158, f"Fill operations on removed rows: {review['excluded_fills']}. No source verification performed.", 10)
     line(42, 138, 'How to read the score', 13, 'F2')
     line(42, 114, 'Score = 100 x fraction of populated cells x fraction of distinct rows.', 11)
     line(42, 94, 'Filled cells count as complete. Verify replacements before analysis.', 11)
     rect(42, 65, 511, 1, '.86 .9 .92')
-    line(42, 42, 'DATACLEAN AI    /    0.9.0', 9, 'F2', green)
-    pages = 1 + (len(header)+7)//8 + int(bool(insights))
+    line(42, 42, 'DATACLEAN AI    /    0.10.0', 9, 'F2', green)
+    pages = 1 + (len(header)+7)//8 + int(bool(insights)) + int(verification is not None)
     line(501, 42, f'01 / {pages:02}', 9)
     credit = 'Developed by Amit Kumar Singh    /    github.com/amit-singh-ds/DataClean-AI'
     line(42, 22, credit, 8, 'F1', green)
@@ -118,8 +118,39 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
             line(432,261-19*i,f"n = {pair['n']}",10)
         line(40,97,'Analysis precedes filling and dropping. A high score is a review signal, not proof of an error.',10)
         line(40,76,'Row numbers start at 1 after the initial trim and duplicate rules.',10)
-        line(501,42,f'{pages:02} / {pages:02}',9)
+        line(501,42,f'{len(streams)+1:02} / {pages:02}',9)
         line(42, 22, credit, 8, 'F1', green)
+        streams.append('\n'.join(commands).encode('ascii'))
+    if verification is not None:
+        commands = []
+        rect(0,735,595,107,navy)
+        line(40,797,'DATACLEAN AI    /    SOURCE CHECKS',11,'F2',mint)
+        line(40,757,'Review reporting',25,'F2','1 1 1')
+        line(40,705,'User attestations only; the application does not inspect source documents.',11)
+        for i, (label, key) in enumerate([('User-checked replacement cells','confirmed'),
+                                       ('Unconfirmed replacement cells','unconfirmed'),
+                                       ('Rows with pending checks or blanks','pending_rows'),
+                                       ('Rows with no pending checks or blanks','cleared_rows')]):
+            y=655-i*42
+            rect(40,y-13,515,34,'.95 .97 .98')
+            line(50,y,label,12)
+            line(455,y,verification[key],13,'F2',green)
+        m=verification['measure']
+        if m is not None:
+            line(40,452,'Included measure total',18,'F2',green)
+            line(40,423,header[m['column']][:42],12)
+            line(40,391,m['total'],17,'F2')
+            for i,(label,key) in enumerate([('Observed values included','observed'),('User-checked values included','confirmed'),
+                                           ('Unchecked replacements excluded','unconfirmed'),('Blank values excluded','missing'),('Invalid numeric values excluded','invalid')]):
+                line(50,352-i*28,label,11)
+                line(455,352-i*28,m[key],11,'F2',green)
+        else:
+            line(40,452,'Select a numeric measure to include its total.',13,'F2')
+        line(40,145,'Observed values are not independently verified. This total is not certified revenue.',10)
+        line(40,124,'Regular CSV and Excel exports still include all cleaned rows.',10)
+        line(40,103,'Review-cleared CSV excludes any row with a remaining blank or unchecked fill.',10)
+        line(501,42,f'{pages:02} / {pages:02}',9)
+        line(42,22,credit,8,'F1',green)
         streams.append('\n'.join(commands).encode('ascii'))
     kids = ' '.join(f'{5+2*i} 0 R' for i in range(pages))
     objects = [
