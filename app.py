@@ -18,6 +18,7 @@ from analysis_rules import analyze
 from recipes import validate_recipe, parse_recipe, MAX_RECIPE_BYTES
 from table_preview import preview_page
 from profiling import column_profiles, recommendations
+from validation import validation_columns
 from review import record_review, summarize_review, review_rows
 from verification import parse_confirmations, decisions, pending, verification_summary
 from werkzeug.serving import make_server
@@ -163,14 +164,18 @@ def process():
                 raise ValueError('Long cell. Export CSV instead.')
             return send_file(export(header, result, kind, measure), download_name='cleaned.'+kind, as_attachment=True)
         before, after = [profile(table, len(header)) for table in (rows, result)]
+        raw_validation = validation_columns(header, rows, candidates, settings['rules'])
+        cleaned_validation = validation_columns(header, result, candidates, settings['rules'])
+        raw_profile = column_profiles(rows, len(header), include_frequent=kind != 'pdf')
+        cleaned_profile = column_profiles(result, len(header), include_frequent=kind != 'pdf')
         if kind == 'pdf':
             summary = summarize_review(records, len(header), changes['filled'])
-            return send_file(report(before, after, changes, mode, trim, dedup, header, details, insights, summary, verification_summary(result, records, attestations, measure)), download_name='quality.pdf', as_attachment=True)
-        raw_profile = column_profiles(rows, len(header))
-        cleaned_profile = column_profiles(result, len(header))
+            return send_file(report(before, after, changes, mode, trim, dedup, header, details, insights, summary, verification_summary(result, records, attestations, measure),
+                                    profiling=(raw_profile, cleaned_profile, raw_validation, cleaned_validation)), download_name='quality.pdf', as_attachment=True)
         return dict(review=dict(summary=summarize_review(records, len(header), changes['filled']), cleaned=records[:50], attestations=attestations[:50], verification=verification_summary(result, records, attestations, measure)),
                     profiling=dict(raw=raw_profile, cleaned=cleaned_profile,
-                                   recommendations=recommendations(cleaned_profile, candidates)),
+                                   recommendations=recommendations(cleaned_profile, candidates, header, cleaned_validation)),
+                    validation=dict(raw=raw_validation, cleaned=cleaned_validation),
                     insights=insights, details=details, candidates=candidates, header=header, before=before, after=after, changes=changes,
                     raw=rows[:50], cleaned=result[:50], settings=settings)
     except (UnicodeError, csv.Error):

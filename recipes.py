@@ -5,7 +5,7 @@ import json
 
 MAX_RECIPE_BYTES = 64 * 1024
 METHODS = {'default', 'keep', 'mean', 'median', 'mode', 'drop', 'fill'}
-CHECKS = {'auto', 'text', 'number', 'email', 'phone', 'date', 'dmy', 'mdy'}
+CHECKS = {'auto', 'text', 'number', 'email', 'phone', 'date', 'dmy', 'mdy', 'integer', 'nonnegative', 'boolean'}
 
 
 def validate_recipe(recipe, header, candidates):
@@ -33,8 +33,10 @@ def validate_recipe(recipe, header, candidates):
     if not isinstance(rules, dict) or len(rules) > len(header):
         raise ValueError('Invalid recipe column rules.')
     for key, rule in rules.items():
-        if key not in {str(i) for i in range(len(header))} or not isinstance(rule, dict) or not set(rule) <= {'method', 'check'}:
+        if key not in {str(i) for i in range(len(header))} or not isinstance(rule, dict) or not set(rule) <= {'method', 'check', 'unique'}:
             raise ValueError('Invalid recipe column rule.')
+        if type(rule.get('unique', False)) is not bool:
+            raise ValueError('Unique-key check must be true or false.')
         method, check = rule.get('method', 'default'), rule.get('check', 'auto')
         if not isinstance(method, str) or method not in METHODS or not isinstance(check, str) or check not in CHECKS:
             raise ValueError('Invalid recipe method or format.')
