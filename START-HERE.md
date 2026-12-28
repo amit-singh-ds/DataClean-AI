@@ -45,3 +45,7 @@ Data preview → After mein **Review status** dekho. Filled cells highlighted ha
 ## Source checks (v0.10.0)
 
 Data preview → After → Show review rows. Filled cell ka original record check karo, phir Confirm source dabao agar value match karti hai. Undo check se confirmation hata sakte ho. Numeric column select karo, total mein observed aur user-checked numbers hi include honge; unchecked estimate, blanks aur invalid numbers exclude honge. Review-cleared CSV mein sirf woh rows aayengi jinmein blank ya unchecked replacement nahi hai. Normal CSV/Excel exports unchanged hain. App khud original documents verify nahi karti. Page reload ya new import se checks clear honge; pehle audit CSV download karo.
+
+## Safer export (v0.10.1)
+
+Numeric column mein sirf supported plain decimals Excel numbers banenge. Invalid ya zyada precision wali replacement values text rahengi; blank amount empty rahega. Excel totals mein text count nahi hota, isliye report aur original source se result check karo. CSV mein formula-jaisi values ko guard kiya jata hai; literal text preserve karne ke liye XLSX prefer karo.

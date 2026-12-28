@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1 — spreadsheet export integrity and bounded downloads
+
+- Keep unsupported numeric Excel replacements as literal text instead of coercing non-finite, scientific-notation or precision-sensitive values to floating point; keep blank measure cells empty.
+- Extend the CSV formula-prefix guard and encode rows directly into the output byte buffer.
+- Skip unused quality profiling for ordinary file and recipe downloads; add opt-in CSV/XLSX timings to the synthetic benchmark and run them in Windows/Linux CI.
+- Add six regression tests covering spreadsheet literals, Unicode/CSV escaping, numeric replacements and unnecessary profile work. No input limits, cleaning rules or quality score formulas changed.
+
 ## 0.10.0 — user source checks and review reporting
 
 - Let users confirm or revoke an exact retained replacement after checking a source outside the app. Session decisions are bounded and tied to source bytes, record position, method and value.
