@@ -22,6 +22,7 @@ function setPreviewBusy(busy){
   previewBusy=busy;
   for(const id of ['rowQuery','rowColumn','rowFilter','applyPreview','clearPreview','raw','cleaned'])$(id).disabled=busy;
   $('reviewRows').disabled=busy || !data || !data.review.verification.pending_rows;
+  $('reviewKeys').disabled=busy || !data || !(data.validation.raw[current]?.duplicate_members || data.validation.cleaned[current]?.duplicate_members);
   $('table').querySelectorAll('.confirm-cell').forEach(b=>b.disabled=busy);
   $('prevPage').disabled=busy || !previewData || previewData.page<=1;
   $('nextPage').disabled=busy || !previewData || previewData.page>=previewData.pages;
@@ -62,6 +63,7 @@ function preview(){
       const filled=status.filled.includes(j);
       const cell=add(tr,'td',value.trim()?value:'Missing',filled?'filled-cell':value.trim()?'':'empty');
       cell.title=filled?'Filled by a cleaning rule; not source-verified: '+value:value.trim()?value:'Missing';
+      if(d.key_flags?.[i]?.includes(j))add(cell,'span','Repeated key','filled-tag');
       if(filled){
         const decision=d.attestations[i][String(j)];
         add(cell,'span',decision?.confirmed?'User checked':'Filled','filled-tag'+(decision?.confirmed?' checked-tag':''));
@@ -172,7 +174,7 @@ function render() {
   for (const i of candidates) select.add(new Option(header[i],String(i)));
   select.value = choice;
   $('tip').textContent = choice !== ''
-    ? 'Excel saves this column as numbers. Fill skips its blanks. Drop still removes incomplete rows.'
+    ? 'Excel converts supported decimals only. Other values remain text. Global fill skips its blanks; drop still removes incomplete rows.'
     : candidates.length
       ? 'For Excel totals, select a measure such as ' + header[candidates[0]] + '. Avoid selecting identifiers.'
       : 'No plain numeric columns detected.';
@@ -400,7 +402,7 @@ for(const id of ['pre','post']) $(id).onclick=()=>{
 };
 let profileView='cleaned', profileColumn=0;
 function renderProfile(){
-  const cols=data.profiling[profileView], table=$('profileTable');
+  const cols=data.profiling[profileView], validation=data.validation[profileView], table=$('profileTable');
   profileColumn=Math.min(profileColumn,cols.length-1);
   for(const [id,key] of [['profileRaw','raw'],['profileCleaned','cleaned']]){
     $(id).classList.toggle('active',key===profileView);
@@ -412,7 +414,7 @@ function renderProfile(){
   }
   table.replaceChildren();
   const head=add(table,'thead'), tr=add(head,'tr');
-  for(const label of ['Column','Nonblank','Missing','Completeness','Distinct','Single-occurrence'])add(tr,'th',label);
+  for(const label of ['Column','Nonblank','Missing','Completeness','Distinct','Single-occurrence','Rule score','Invalid','Repeated keys'])add(tr,'th',label);
   const body=add(table,'tbody');
   cols.forEach((c,i)=>{
     const row=add(body,'tr');
@@ -509,16 +511,20 @@ $('clearRule').onclick=()=>{delete rules[current];commit()};
 function numericField(i){
   return data.candidates.includes(i) && ['number','text'].includes(data.details[i].kind);
 }
-for(const id of ['method','check'])$(id).onchange=()=>{
-  const method=['email','phone','date','dmy','mdy'].includes($('check').value)
+for(const id of ['method','check','uniqueKey'])$(id).onchange=()=>{
+  if(id==='uniqueKey'){
+    rules[current]={...(rules[current]||{}),unique:$('uniqueKey').checked};
+    commit();return;
+  }
+  const method=!['auto','text','number'].includes($('check').value)
     && ['mean','median'].includes($('method').value)?'keep':$('method').value;
-  rules[current]={method,check:$('check').value};
+  rules[current]={method,check:$('check').value,unique:$('uniqueKey').checked};
   commit();
 };
 function studio(){
-  const {details,header,before,after}=data;
-  const total=details.reduce((sum,d)=>sum+d.invalid+d.outliers,0);
-  $('summary').textContent=total+' flags · '+Object.keys(rules).length+' custom rules';
+  const {details,header,before,after,validation}=data;
+  const total=details.reduce((sum,d,i)=>sum+d.invalid+d.outliers+validation.cleaned[i].duplicate_members,0);
+  $('summary').textContent=total+' flag events · '+Object.keys(rules).length+' custom rules';
   const list=$('columns');
   const offset=list.scrollTop;
   list.replaceChildren();
@@ -527,7 +533,7 @@ function studio(){
     item.setAttribute('aria-pressed',String(i===current));
     const label=add(item,'span',header[i]+(rules[i]?' •':''));
     label.title=header[i];
-    const count=d.invalid+d.outliers;
+    const count=d.invalid+d.outliers+validation.cleaned[i].duplicate_members;
     add(item,'small',count?count+' flagged':d.kind,count?'flag':'');
     item.onclick=()=>{current=i;studio();$('columns').children[i].focus({preventScroll:true})};
   });
@@ -535,6 +541,8 @@ function studio(){
   const d=details[current], setting=rules[current]||{};
   $('field').textContent=header[current];
   $('check').value=setting.check||'auto';
+  $('uniqueKey').checked=Boolean(setting.unique);
+  $('reviewKeys').disabled=previewBusy || !(validation.raw[current].duplicate_members || validation.cleaned[current].duplicate_members);
   const select=$('method');
   select.replaceChildren(new Option('Use sidebar rule','default'),new Option('Keep empty','keep'));
   if(numericField(current)){
@@ -557,7 +565,14 @@ function studio(){
   if(d.note)info.push(d.note);
   if(['date','dmy','mdy'].includes(d.kind))info.push('Valid dates become YYYY-MM-DD');
   $('findings').textContent=info.join(' · ');
+  const v=validation.raw[current], w=validation.cleaned[current];
+  $('validationFindings').textContent='Rule score '+(v.score??'N/A')+' → '+(w.score??'N/A')+' / 100 · Invalid format '+v.invalid+' → '+w.invalid+' · '+(w.unique?'Repeated key members '+v.duplicate_members+' → '+w.duplicate_members+' ('+w.duplicate_groups+' groups after)':'Unique-key check off');
 }
+$('reviewKeys').onclick=()=>{
+  const target=data.validation.cleaned[current].duplicate_members?'cleaned':'raw';
+  requestPreview(1,{query:'',column:String(current),filter:'key'},target);
+  $('preview').scrollIntoView({block:'start'});
+};
 $('focus').onchange=()=>run();
 function renderInsights(){
   const d=data.insights;
@@ -614,7 +629,7 @@ function renderInsights(){
     add(row,'small','n = '+pair.n);
   }
   const i=d.index, name=data.header[i], detail=data.details[i];
-  const missing=data.before.columns[i]>0 && detail.method==='keep' && data.after.columns[i]>0;
+  const missing=numericField(i) && data.before.columns[i]>0 && detail.method==='keep' && data.after.columns[i]>0;
   $('smart').disabled=!missing;
   $('proposal').textContent=missing?'Fill gaps in '+name+' with '+detail.stats.median:'Review '+name;
   $('reason').textContent=missing?

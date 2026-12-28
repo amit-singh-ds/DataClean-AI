@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 — advanced validation, key review and profiling reports
+
+- Add integer, nonnegative decimal and boolean syntax checks, plus opt-in exact single-column unique-key checks with before/after counts and repeated-key preview highlights.
+- Add non-destructive column rule scores and review recommendations for invalid formats or repeated identifier-like values; preserve existing quality score and exports.
+- Extend PDF reporting with column completeness, distinct/single-occurrence counts, validation scores and repeated-key counts.
+- Bound preview match storage to two pages; keep existing input caps, local processing and recipe compatibility for older recipes.
+- Add a synthetic order case study, regression tests, security policy and weekly dependency-update configuration.
+
 ## 0.10.1 — spreadsheet export integrity and bounded downloads
 
 - Keep unsupported numeric Excel replacements as literal text instead of coercing non-finite, scientific-notation or precision-sensitive values to floating point; keep blank measure cells empty.

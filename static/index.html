@@ -19,7 +19,7 @@
 <div class="group recipe-actions"><button disabled data-kind="recipe">Save rules</button><button disabled id="loadRecipe">Load rules</button></div>
 <input hidden id="recipeFile" type="file" accept=".json,application/json">
 <p>Reuse settings on files with matching columns. JSON includes column names and replacement text, but no data rows.</p></section>
-<footer><span class="dot"></span> Local processing <small>v0.10.1</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
+<footer><span class="dot"></span> Local processing <small>v0.11.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
 <main>
 <header class="flex"><div><small class="eyebrow">WORKSPACE</small><h1>Data overview</h1></div>
 <div class="group"><button id="theme" aria-label="Toggle light and dark theme" title="Switch theme" data-icon="sun"></button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button><button id="demo">Try sample</button><button class="primary" id="upload" data-icon="upload">Import file</button><input hidden type="file" id="file" accept=".csv,.xlsx"></div></header>
@@ -46,10 +46,10 @@
 <div class="advice"><span data-icon="spark"></span><div><b id="proposal"></b><p id="reason"></p></div><button id="smart">Smart Clean</button></div>
 </div></section>
 <section class="card" id="profiling">
-<div class="flex profile-heading"><div><h2>Data profiling</h2><p>Exact column statistics and review suggestions · local only</p></div>
+<div class="flex profile-heading"><div><h2>Data profiling</h2><p>Column statistics, rule scores and review suggestions · local only</p></div>
 <div class="switch"><button id="profileRaw" aria-pressed="false">Before</button><button id="profileCleaned" class="active" aria-pressed="true">After</button></div></div>
 <div class="profile-grid" id="profileMetrics"></div>
-<div class="scroll profile-table"><table id="profileTable"></table></div>
+<p class="note">Rule score = nonblank cells passing configured checks ÷ all rows. Text-only score measures completeness; this is not factual accuracy.</p><div class="scroll profile-table"><table id="profileTable"></table></div>
 <div class="profile-detail"><div><h3 id="profileField"></h3><p>Most frequent nonblank values (up to 5)</p><div id="profileFrequency"></div></div>
 <div><h3>Review recommendations</h3><p>Based on the current cleaned result. No automatic changes.</p><div id="profileAdvice"></div></div></div>
 </section>
@@ -61,10 +61,11 @@
 <div class="inspector">
 <div class="flex"><h2 id="field"></h2><button id="clearRule">Use defaults</button></div>
 <div class="controls"><label>Missing cells<select id="method"></select></label>
-<label>Format check<select id="check"><option value="auto">Auto detect</option><option value="text">Text · no check</option><option value="number">Number · decimal</option><option value="email">Email address</option><option value="phone">Phone number</option><option value="date">Date · year first</option><option value="dmy">Date · day first</option><option value="mdy">Date · month first</option></select></label></div>
-<div id="stats"></div><p id="findings" aria-live="polite"></p>
+<label>Format check<select id="check"><option value="auto">Auto detect</option><option value="text">Text · no check</option><option value="number">Number · decimal</option><option value="integer">Integer · whole number</option><option value="nonnegative">Nonnegative decimal · no minus sign</option><option value="boolean">Boolean · true/false, yes/no, 1/0</option><option value="email">Email address</option><option value="phone">Phone number</option><option value="date">Date · year first</option><option value="dmy">Date · day first</option><option value="mdy">Date · month first</option></select></label></div>
+<div class="key-check"><label for="uniqueKey">Require unique nonblank values</label><input id="uniqueKey" type="checkbox"><button id="reviewKeys" disabled>Review repeated keys</button></div><p class="key-note">Enable only for a field that must identify each row. Repeated customer IDs may be valid in transaction tables. Exact text matches are flagged, not deleted.</p>
+<div id="stats"></div><p id="findings" aria-live="polite"></p><p id="validationFindings" aria-live="polite"></p>
 </div></div>
-<p>Statistics and flags use observed values after initial trim and duplicate removal. Row numbers start at 1 in that table. Flagged values are retained.</p>
+<p>Observed statistics and format/outlier examples use the initial trim and duplicate stage; validation and key counts compare the original and final tables. Key checks do not change cleaning rules.</p>
 </section>
 <section id="preview" class="card"><div class="flex"><div class="group"><h2>Data preview</h2><div class="switch"><button id="raw">Before</button><button id="cleaned" class="active">After</button></div></div>
 <div class="group exports"><button data-kind="pdf" data-icon="report">PDF report</button><button data-kind="csv" data-icon="down">CSV</button><button class="primary" data-kind="xlsx" data-icon="down">Excel</button></div></div>
@@ -82,12 +83,12 @@
 <form id="previewForm" class="preview-tools">
 <label>Search rows<input id="rowQuery" maxlength="200" placeholder="Find text or numbers…"></label>
 <label>Search column<select id="rowColumn"><option value="">All columns</option></select></label>
-<label>Show rows<select id="rowFilter"><option value="all">All rows</option><option value="missing">With missing cells</option><option value="duplicate">Duplicate group members</option><option value="invalid">With invalid formats</option><option value="pending">Pending source checks or blanks</option><option value="review">All filled or missing rows</option><option value="filled">With filled replacements (After)</option></select></label>
+<label>Show rows<select id="rowFilter"><option value="all">All rows</option><option value="missing">With missing cells</option><option value="duplicate">Duplicate group members</option><option value="invalid">With invalid formats</option><option value="key">Repeated configured keys</option><option value="pending">Pending source checks or blanks</option><option value="review">All filled or missing rows</option><option value="filled">With filled replacements (After)</option></select></label>
 <button type="submit" id="applyPreview" class="primary">Apply</button><button type="button" id="clearPreview">Clear</button>
 </form>
 <div class="flex preview-meta"><p id="caption" aria-live="polite"></p><div class="group"><button id="prevPage" disabled aria-label="Previous page">‹ Previous</button><small id="pageLabel"></small><button id="nextPage" disabled aria-label="Next page">Next ›</button></div></div>
 <p id="previewStatus" role="status"></p><div class="scroll"><table id="table"></table></div>
-<p class="note"># is the selected-table position. Source is the imported data-record number (not a physical file line). Source checks attest only to selected replacements; neither observed nor checked amounts are independently verified. Review audit CSV lists affected retained cells. Preview filters do not change exports. Review-cleared CSV omits any row with an unchecked replacement or blank; other exports contain all cleaned rows.</p></section>
+<p class="note"># is the selected-table position. Source is the imported data-record number (not a physical file line). Source checks attest only to selected replacements; neither observed nor checked amounts are independently verified. Review audit CSV lists affected retained cells. For repeated keys, choose All columns or one configured key in Search column. Preview filters do not change exports. Review-cleared CSV is not a validation-pass export; it omits any row with an unchecked replacement or blank; other exports contain all cleaned rows.</p></section>
 <p class="note">Score = completeness × distinct row share × 100. Check accuracy separately. Your original file stays unchanged.</p>
 </article></main>
 <script src="/static/app.js"></script></body></html>

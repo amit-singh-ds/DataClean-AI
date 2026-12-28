@@ -3,11 +3,12 @@
 """Search and inspect bounded pages without retaining dataset state on the server."""
 from collections import Counter
 
-from analysis_rules import category, normalized
+from analysis_rules import normalized
+from validation import checks_for, repeated_keys
 from verification import pending
 
 PAGE_SIZE = 50
-FILTERS = {'all', 'missing', 'duplicate', 'invalid', 'review', 'filled', 'pending'}
+FILTERS = {'all', 'missing', 'duplicate', 'invalid', 'review', 'filled', 'pending', 'key'}
 
 
 def preview_page(header, rows, candidates, rules, opts, review=None, attestations=None):
@@ -31,12 +32,12 @@ def preview_page(header, rows, candidates, rules, opts, review=None, attestation
     query = query.casefold()
     cols = (int(column),) if column else range(len(header))
     counts = Counter(map(tuple, rows)) if row_filter == 'duplicate' else None
-    checks = []
-    if row_filter == 'invalid':
-        for i, name in enumerate(header):
-            check = rules.get(str(i), {}).get('check', 'auto')
-            checks.append(category(name, i in candidates) if check == 'auto' else check)
+    checks = checks_for(header, candidates, rules) if row_filter == 'invalid' else []
+    keys = repeated_keys(rows, rules, column) if row_filter == 'key' else {}
+    total = 0
     matches = []
+    # Keep at most one page while scanning, plus a bounded final page for clamping.
+    tail = []
     for i, row in enumerate(rows, start=1):
         status = review[i-1] if review is not None else dict(
             source_record=i, filled=[], missing=[j for j,v in enumerate(row) if not v.strip()])
@@ -53,13 +54,22 @@ def preview_page(header, rows, candidates, rules, opts, review=None, attestation
             continue
         if row_filter == 'invalid' and all(normalized(v, check)[1] for v, check in zip(row, checks)):
             continue
+        key_flags = [j for j, repeated in keys.items() if row[j] in repeated]
+        if row_filter == 'key' and not key_flags:
+            continue
         if query and not any(query in row[j].casefold() for j in cols):
             continue
-        matches.append((i, row, status, cells))
-    total = len(matches)
+        entry = (i, row, status, cells, key_flags)
+        if total % PAGE_SIZE == 0:
+            tail = []
+        tail.append(entry)
+        if (page-1)*PAGE_SIZE <= total < page*PAGE_SIZE:
+            matches.append(entry)
+        total += 1
     pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
+    subset = tail if page > pages else matches
     page = min(page, pages)
-    subset = matches[(page-1)*PAGE_SIZE:page*PAGE_SIZE]
-    return dict(rows=[row for _, row, _, _ in subset], row_numbers=[i for i, _, _, _ in subset],
-                review=[status for _, _, status, _ in subset], attestations=[cells for _, _, _, cells in subset],
+    return dict(rows=[row for _, row, _, _, _ in subset], row_numbers=[i for i, _, _, _, _ in subset],
+                review=[status for _, _, status, _, _ in subset], attestations=[cells for _, _, _, cells, _ in subset],
+                key_flags=[flags for _, _, _, _, flags in subset],
                 total=total, source_rows=len(rows), page=page, pages=pages, page_size=PAGE_SIZE)

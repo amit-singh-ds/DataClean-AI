@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Bounded, exact column profiling and non-destructive review guidance."""
 from collections import Counter
+import re
 
 
-def column_profiles(rows, width):
+def column_profiles(rows, width, include_frequent=True):
     """Blank = whitespace-only; distinct values use exact, case-sensitive text."""
     result = []
     for i in range(width):
@@ -23,16 +24,29 @@ def column_profiles(rows, width):
                            completeness=round(100 * present / len(rows), 1) if rows else None,
                            whitespace=whitespace,
                            frequent=[dict(value=v[:100], truncated=len(v)>100, count=n)
-                                     for v,n in counts.most_common(5)]))
+                                     for v,n in counts.most_common(5)] if include_frequent else []))
     return result
 
 
-def recommendations(after, candidates):
+def recommendations(after, candidates, header=None, validation=None):
     """Suggest review actions, never apply changes or infer factual accuracy."""
     result = []
     for i, cleaned in enumerate(after):
         if not cleaned['present'] and not cleaned['missing']:
             continue
+        if validation is not None:
+            checked = validation[i]
+            if checked['invalid']:
+                result.append(dict(index=i, title='Format check failed',
+                                   reason='Review nonblank values against the selected format. No invalid value is automatically deleted.', priority='high'))
+            if checked['duplicate_members']:
+                result.append(dict(index=i, title='Repeated configured key',
+                                   reason='Review all repeated key members, including differing rows. Do not delete valid transactions automatically.', priority='high'))
+            elif header is not None and not checked['unique'] and cleaned['present'] > cleaned['unique']:
+                words = re.sub(r'([a-z])([A-Z])', r'\1 \2', header[i]).lower()
+                if re.search(r'(^|[^a-z0-9])(id|sku|code)($|[^a-z0-9])', words):
+                    result.append(dict(index=i, title='Repeated identifier-like values',
+                                       reason='If this column must uniquely identify each row, enable its unique-key check. Repeated customer or product IDs may be valid for transaction tables.', priority='review'))
         if cleaned['missing']:
             if not cleaned['present']:
                 title = 'All values missing'

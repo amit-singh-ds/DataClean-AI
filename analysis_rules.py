@@ -28,6 +28,13 @@ def normalized(value, check):
         return value, True
     if check == 'number':
         return value, bool(re.fullmatch(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)', text))
+    if check == 'integer':
+        return value, bool(re.fullmatch(r'[+-]?[0-9]+', text))
+    if check == 'nonnegative':
+        valid = re.fullmatch(r'\+?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)', text)
+        return value, bool(valid)
+    if check == 'boolean':
+        return value, text.casefold() in ('true', 'false', 'yes', 'no', '1', '0')
     if check == 'email':
         valid = re.fullmatch(r'[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+', text)
         return value, bool(valid)
@@ -69,7 +76,7 @@ def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded,
         method = opts.get('method', 'default')
         if method == 'default':
             method = 'keep' if i == measure and mode == 'fill' else mode
-        if check not in ('email','phone','text','date','dmy','mdy','number'):
+        if check not in ('email','phone','text','date','dmy','mdy','number','integer','nonnegative','boolean'):
             raise ValueError('Choose a valid format.')
         if method not in ('mean','median','mode','keep','drop','fill'):
             raise ValueError('Choose a valid missing value rule.')
@@ -87,7 +94,7 @@ def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded,
             converted += int(value != old)
             row[i] = value
             values.append(value)
-        numeric = i in candidates and check not in ('phone','email','date','dmy','mdy')
+        numeric = i in candidates and check in ('number','text','integer','nonnegative')
         stats, extremes = {}, []
         if numeric:
             nums = list(map(Decimal, values))

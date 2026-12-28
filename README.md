@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.10.1** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.11.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
@@ -41,6 +41,18 @@ python app.py
 ```
 
 The browser opens a random loopback port. Stop with Ctrl+C. Use only on your own machine with trusted files. No database or cloud upload. Browser downloads and temporary files may persist locally. Do not expose this development server to a network.
+
+## Validation and key review · 0.11.0
+
+In **Column studio**, select a field and choose the new Integer, Nonnegative decimal (no minus sign), or Boolean syntax checks. The checks retain invalid values for inspection. Boolean accepts true/false, yes/no and 1/0 case-insensitively. The integer check accepts signed whole numbers, including leading zeros; nonnegative decimals accept optional plus and no minus or exponent. These are syntax checks, not evidence of factual accuracy.
+
+Enable **Require unique nonblank values** only for fields that must identify each row. This checks exact, case-sensitive text in the selected table; whitespace is significant unless the trim rule removed it. A repeated key flags every nonblank group member, even when other columns differ. Blank keys do not form a duplicate group. The original duplicate-row removal rule remains separate. Use **Review repeated keys** or the corresponding Data preview filter to inspect one selected key or all configured keys. The check is non-destructive and is saved in cleaning recipes; recipes without it continue to load.
+
+Data profiling shows the before/after rule score (100 × nonblank cells passing configured checks ÷ row count), invalid format counts and repeated key members. Cells failing both checks count once in the score. Text-only checks measure completeness. Empty tables have no rule score. The overall quality score remains unchanged; neither score establishes factual accuracy. Review-cleared CSV still means no blanks or unchecked fills, not a validation-pass export.
+
+The PDF includes a separate column profiling summary with completeness, distinct/single-occurrence counts, rule scores, invalid format counts and repeated-key members; it omits raw frequency values. New review suggestions flag configured key repetitions, possible identifier-like repetitions and final invalid formats without applying rules. See the [synthetic order case study](docs/validation-case-study.md).
+
+Preview paging now retains only the requested page and last page of matching rows rather than a list of every match. File caps are unchanged. Dependencies have weekly update checks configured; see [Security policy](SECURITY.md).
 
 ## Safer spreadsheet exports · 0.10.1
 
@@ -86,7 +98,7 @@ Review recommendations are deterministic rules based on the current cleaned resu
 
 Run `python benchmark.py` for a synthetic 20,000-row, 10-column CSV (200,000 cells, the current supported cell limit). It exercises the full local processing endpoint, including profiling and ML analytics. Run `python benchmark.py --exports` to additionally time CSV and Excel downloads at the same size. Run `python benchmark.py --memory` separately to trace peak Python allocations. On the development Linux environment with Python 3.12.16, the run took 1.041 seconds without tracing; peak traced Python allocations were 32.30 MiB (7.096 seconds with tracing). This is not total process RSS or a Windows/4 GB laptop measurement. Results depend on data, hardware and selected rules. No performance guarantee is implied.
 
-CSV/XLSX exports, recipes and preview paging skip model training and profiling; PDF reports retain the existing analytical summary. The profiling view itself is not included in PDF exports; the retained replacement review summary is included as of v0.9.0.
+CSV/XLSX exports, recipes and preview paging skip model training and profiling; PDF reports retain the existing analytical summary. The original v0.8.0 profile view was not included in PDF exports; v0.11.0 adds aggregate profiling pages, without listing frequent raw values.
 
 ## Review the full dataset · 0.7.0
 

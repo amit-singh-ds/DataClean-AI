@@ -4,7 +4,7 @@
 import io
 
 
-def report(before, after, changes, mode, trim, dedup, header, details, insights=None, review=None, verification=None):
+def report(before, after, changes, mode, trim, dedup, header, details, insights=None, review=None, verification=None, profiling=None):
     commands = ['0.06 0.14 0.21 rg 0 675 595 167 re f']
 
     def line(x, y, text, size=13, font='F1', color='.08 .19 .26'):
@@ -62,8 +62,8 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
     line(42, 114, 'Score = 100 x fraction of populated cells x fraction of distinct rows.', 11)
     line(42, 94, 'Filled cells count as complete. Verify replacements before analysis.', 11)
     rect(42, 65, 511, 1, '.86 .9 .92')
-    line(42, 42, 'DATACLEAN AI    /    0.10.0', 9, 'F2', green)
-    pages = 1 + (len(header)+7)//8 + int(bool(insights)) + int(verification is not None)
+    line(42, 42, 'DATACLEAN AI    /    0.11.0', 9, 'F2', green)
+    pages = 1 + (len(header)+7)//8 + int(bool(insights)) + int(verification is not None) + ((len(header)+7)//8 if profiling is not None else 0)
     line(501, 42, f'01 / {pages:02}', 9)
     credit = 'Developed by Amit Kumar Singh    /    github.com/amit-singh-ds/DataClean-AI'
     line(42, 22, credit, 8, 'F1', green)
@@ -149,9 +149,35 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
         line(40,145,'Observed values are not independently verified. This total is not certified revenue.',10)
         line(40,124,'Regular CSV and Excel exports still include all cleaned rows.',10)
         line(40,103,'Review-cleared CSV excludes any row with a remaining blank or unchecked fill.',10)
-        line(501,42,f'{pages:02} / {pages:02}',9)
+        line(501,42,f'{len(streams)+1:02} / {pages:02}',9)
         line(42,22,credit,8,'F1',green)
         streams.append('\n'.join(commands).encode('ascii'))
+    if profiling is not None:
+        raw, cleaned, raw_checks, cleaned_checks = profiling
+        for start in range(0, len(header), 8):
+            commands = []
+            rect(0,735,595,107,navy)
+            line(40,797,'DATACLEAN AI    /    COLUMN PROFILING',11,'F2',mint)
+            line(40,757,'Column quality and key checks',23,'F2','1 1 1')
+            line(40,705,'Before to after | score = nonblank cells passing configured checks / all rows x 100.',10)
+            line(40,688,'A duplicate member is counted once in the score even if its format is also invalid.',10)
+            def pair(a, b):
+                return f"{a if a is not None else 'N/A'} to {b if b is not None else 'N/A'}"
+            for j in range(min(8, len(header)-start)):
+                i, y = start+j, 642-j*74
+                p, q, v, w = raw[i], cleaned[i], raw_checks[i], cleaned_checks[i]
+                rect(40,y-37,515,69,'.95 .97 .98')
+                line(50,y+16,f'{i+1}. {header[i][:28]}',11,'F2',green)
+                line(330,y+16,f"Rule score: {pair(v['score'], w['score'])}",10,'F2',green)
+                line(50,y+1,f"Nonblank: {pair(p['present'], q['present'])}     Distinct: {pair(p['distinct'], q['distinct'])}     Single-occurrence: {pair(p['unique'], q['unique'])}",9)
+                line(50,y-13,f"Completeness (%): {pair(p['completeness'], q['completeness'])}     Invalid format: {pair(v['invalid'], w['invalid'])}",9)
+                key = 'off' if not w['unique'] else pair(v['duplicate_members'], w['duplicate_members'])
+                line(50,y-27,f"Format: {w['check']}     Repeated key members: {key}",9)
+            line(40,61,'Text-only checks measure completeness. Rule scores do not establish factual accuracy.',9)
+            line(40,42,'No raw frequency values are printed in this summary.',9,'F1',green)
+            line(502,42,f'{len(streams)+1:02} / {pages:02}',9)
+            line(42,22,credit,8,'F1',green)
+            streams.append('\n'.join(commands).encode('ascii'))
     kids = ' '.join(f'{5+2*i} 0 R' for i in range(pages))
     objects = [
         b'<< /Type /Catalog /Pages 2 0 R >>',
