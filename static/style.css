@@ -230,3 +230,11 @@ h3{font-size:14px;margin:0}
 .composite-metric{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:10px}
 .composite-metric span{font-size:.8rem;opacity:.8}
 .composite-metric strong{font-size:1.15rem}
+
+.workflow-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0}
+.workflow-controls input{flex:1;min-width:150px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.checkpoint-list{display:grid;gap:8px;max-height:350px;overflow:auto}
+.checkpoint-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:12px}
+.checkpoint-info{display:grid;gap:4px;min-width:0;flex:1}
+.checkpoint-info strong{overflow-wrap:anywhere}
+.checkpoint-info small{color:var(--muted)}

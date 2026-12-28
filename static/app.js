@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 let source, data, view = 'cleaned', version = 0, timer;
 const confirmations = new Set();
+let checkpoints=[], workflowBusy=false;
 
 function add(parent, tag, value = '', css = '') {
   const el = document.createElement(tag);
@@ -22,6 +23,7 @@ function setPreviewBusy(busy){
   previewBusy=busy;
   for(const id of ['rowQuery','rowColumn','rowFilter','applyPreview','clearPreview','raw','cleaned'])$(id).disabled=busy;
   $('reviewRows').disabled=busy || !data || !data.review.verification.pending_rows;
+  updateWorkflowControls();
   $('reviewComposite').disabled=busy || !data || !(data.validation.composite?.raw?.duplicate_members || data.validation.composite?.cleaned?.duplicate_members);
   $('compositeChoices').querySelectorAll('input').forEach(e=>e.disabled=busy);
   $('clearComposite').disabled=busy || !compositeKey.length;
@@ -199,6 +201,7 @@ function render() {
   studio();
   renderProfile();
   renderComposite();
+  renderWorkflows();
   renderReview();
   advice();
   resetPreview();
@@ -207,6 +210,7 @@ function render() {
 async function run(kind = '', recipe = null) {
   clearTimeout(timer);
   const ticket = ++version;
+  workflowBusy=false;
   cancelPreview();
   setPreviewBusy(true);
   const body = requestBody(kind);
@@ -261,6 +265,8 @@ async function run(kind = '', recipe = null) {
 
 function load(file, demo=false) {
   confirmations.clear();
+  checkpoints=[];workflowBusy=false;
+  $('workflowStatus').textContent='';$('checkpointName').value='';
   defaults();
   $('focus').replaceChildren();
   if(demo)$('focus').add(new Option('Amount','2'));
@@ -302,6 +308,7 @@ $('fill').oninput = () => {
   clearTimeout(timer);
   document.querySelectorAll('[data-kind]').forEach(b=>b.disabled=true);
   ++version;
+  workflowBusy=false;
   cancelPreview();
   setPreviewBusy(true);
   $('smart').disabled=true;
@@ -528,6 +535,95 @@ for(const id of ['method','check','uniqueKey'])$(id).onchange=()=>{
     && ['mean','median'].includes($('method').value)?'keep':$('method').value;
   rules[current]={method,check:$('check').value,unique:$('uniqueKey').checked};
   commit();
+};
+function updateWorkflowControls(){
+  const busy=previewBusy||workflowBusy||!data;
+  const name=$('checkpointName').value.trim();
+  $('saveCheckpoint').disabled=busy||!name||checkpoints.length>=10;
+  $('exportWorkflow').disabled=busy||!checkpoints.length;
+  $('importWorkflow').disabled=busy;
+  $('checkpointName').disabled=busy;
+  $('checkpointList').querySelectorAll('button').forEach(b=>b.disabled=busy);
+}
+function renderWorkflows(){
+  const list=$('checkpointList');list.replaceChildren();
+  $('checkpointCount').textContent=checkpoints.length+' / 10';
+  if(!checkpoints.length)add(list,'p','No checkpoints saved for this session.','note');
+  checkpoints.forEach((checkpoint,i)=>{
+    const row=add(list,'div','','checkpoint-row');
+    const info=add(row,'div','','checkpoint-info');
+    add(info,'strong',checkpoint.name);
+    const s=checkpoint.settings;
+    const date=new Date(checkpoint.saved_at);
+    add(info,'small',date.toLocaleString()+' · '+Object.keys(s.rules).length+' column rules · '+(s.dedup?'Deduplicate':'Keep duplicates'));
+    const buttons=add(row,'div','','group');
+    const restore=add(buttons,'button','Restore');
+    restore.onclick=()=>run('',JSON.stringify({version:1,header:data.header,settings:checkpoint.settings}));
+    const remove=add(buttons,'button','Remove');
+    remove.onclick=()=>{checkpoints.splice(i,1);renderWorkflows();$('workflowStatus').textContent='Checkpoint removed from this session.';};
+  });
+  updateWorkflowControls();
+}
+$('checkpointName').oninput=updateWorkflowControls;
+$('saveCheckpoint').onclick=()=>{
+  if(previewBusy||workflowBusy||!data||checkpoints.length>=10)return;
+  const name=$('checkpointName').value.trim();
+  if(!name||name.length>80||/[\u0000-\u001f\u007f]/.test(name)||checkpoints.some(c=>c.name.toLowerCase()===name.toLowerCase())){
+    $('workflowStatus').textContent='Use a distinct printable checkpoint name.';return;
+  }
+  const checkpoint={name,saved_at:new Date().toISOString(),settings:JSON.parse(JSON.stringify(data.settings))};
+  const draft={version:1,header:data.header,checkpoints:[...checkpoints,checkpoint]};
+  if(new Blob([JSON.stringify(draft)]).size>262144){$('workflowStatus').textContent='Workflow exceeds 256 KiB.';return;}
+  workflowAction(async ticket=>{
+    const result=await validatedWorkflow(JSON.stringify(draft));
+    if(ticket!==version)return;
+    checkpoints=result.checkpoints;
+    $('checkpointName').value='';
+    $('workflowStatus').textContent='Checkpoint saved in this session. Download the workflow to keep it.';
+    renderWorkflows();
+  });
+};
+async function validatedWorkflow(encoded){
+  const body=requestBody('workflow');
+  body.append('workflow',encoded);
+  const response=await fetch('/process',{method:'POST',body,headers:{'X-Local':'1'}});
+  if(!response.ok)throw Error(response.status===413?'Workflow or source file too large.':(await response.json()).error);
+  return response.json();
+}
+async function workflowAction(action){
+  if(workflowBusy||previewBusy||!data)return;
+  const ticket=version;
+  workflowBusy=true;updateWorkflowControls();
+  try{await action(ticket);}
+  catch(err){if(ticket===version)$('workflowStatus').textContent=err.message||'Workflow operation failed.';}
+  finally{if(ticket===version){workflowBusy=false;updateWorkflowControls();}}
+}
+$('exportWorkflow').onclick=()=>workflowAction(async ticket=>{
+  const encoded=JSON.stringify({version:1,header:data.header,checkpoints});
+  const result=await validatedWorkflow(encoded);
+  if(ticket!==version)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(result)],{type:'application/json'}));
+  a.download='dataclean-workflow.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  $('workflowStatus').textContent='Workflow downloaded. Keep the JSON private if its settings contain sensitive text.';
+});
+$('importWorkflow').onclick=()=>$('workflowFile').click();
+$('workflowFile').onchange=e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  if(file.size>262144){$('workflowStatus').textContent='Workflow exceeds 256 KiB.';return;}
+  if(checkpoints.length && !window.confirm('Replace the session checkpoint list? Download it first if you want to keep it.'))return;
+  workflowAction(async ticket=>{
+    const encoded=await file.text();
+    if(ticket!==version)return;
+    const result=await validatedWorkflow(encoded);
+    if(ticket!==version)return;
+    // Import replaces the temporary list; existing source data and settings stay unchanged.
+    checkpoints=result.checkpoints;
+    $('workflowStatus').textContent='Workflow imported. Select Restore to apply a checkpoint.';
+    renderWorkflows();
+  });
 };
 function compositeDraft(){
   return [...$('compositeChoices').querySelectorAll('input:checked')].map(e=>Number(e.value));
