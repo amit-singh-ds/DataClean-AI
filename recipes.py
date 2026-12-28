@@ -16,7 +16,8 @@ def validate_recipe(recipe, header, candidates):
     if recipe['header'] != header:
         raise ValueError('Recipe columns must match the current file in name and order.')
     s = recipe['settings']
-    if not isinstance(s, dict) or set(s) != {'trim', 'dedup', 'mode', 'fill', 'measure', 'rules'}:
+    required = {'trim', 'dedup', 'mode', 'fill', 'measure', 'rules'}
+    if not isinstance(s, dict) or not required <= set(s) <= required | {'composite_key'}:
         raise ValueError('Invalid cleaning recipe settings.')
     if type(s['trim']) is not bool or type(s['dedup']) is not bool:
         raise ValueError('Invalid recipe switches.')
@@ -44,6 +45,11 @@ def validate_recipe(recipe, header, candidates):
             raise ValueError('Recipe mean or median requires a compatible numeric column.')
         if method == 'fill' and not s['fill'].strip():
             raise ValueError('Recipe replacement cannot be blank.')
+    key = s.get('composite_key', [])
+    if (not isinstance(key, list) or not (len(key) == 0 or 2 <= len(key) <= 5)
+            or any(type(i) is not int or not 0 <= i < len(header) for i in key)
+            or len(set(key)) != len(key)):
+        raise ValueError('Choose two to five distinct composite-key columns, or none.')
     return s
 
 

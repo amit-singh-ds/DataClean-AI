@@ -5,7 +5,7 @@
 <body id="overview">
 <aside>
 <div class="brand"><img src="/static/logo.svg" alt="" width="37">DataClean <em>AI</em></div>
-<nav><a href="#overview" class="current" data-icon="grid">Overview</a><a href="#compare" data-icon="chart">Quality analysis</a><a href="#insights" data-icon="pulse">ML insights</a><a href="#profiling" data-icon="chart">Data profiling</a><a href="#audit" data-icon="spark">Column studio</a><a href="#preview" data-icon="table">Data preview</a></nav>
+<nav><a href="#overview" class="current" data-icon="grid">Overview</a><a href="#compare" data-icon="chart">Quality analysis</a><a href="#insights" data-icon="pulse">ML insights</a><a href="#profiling" data-icon="chart">Data profiling</a><a href="#composite" data-icon="table">Composite keys</a><a href="#audit" data-icon="spark">Column studio</a><a href="#preview" data-icon="table">Data preview</a></nav>
 <section id="rules">
 <div class="flex"><h2>Cleaning rules</h2><button id="reset" title="Restore default rules">Reset</button></div>
 <label>Trim whitespace<input id="trim" type="checkbox" checked></label>
@@ -19,7 +19,7 @@
 <div class="group recipe-actions"><button disabled data-kind="recipe">Save rules</button><button disabled id="loadRecipe">Load rules</button></div>
 <input hidden id="recipeFile" type="file" accept=".json,application/json">
 <p>Reuse settings on files with matching columns. JSON includes column names and replacement text, but no data rows.</p></section>
-<footer><span class="dot"></span> Local processing <small>v0.11.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
+<footer><span class="dot"></span> Local processing <small>v0.12.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
 <main>
 <header class="flex"><div><small class="eyebrow">WORKSPACE</small><h1>Data overview</h1></div>
 <div class="group"><button id="theme" aria-label="Toggle light and dark theme" title="Switch theme" data-icon="sun"></button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button><button id="demo">Try sample</button><button class="primary" id="upload" data-icon="upload">Import file</button><input hidden type="file" id="file" accept=".csv,.xlsx"></div></header>
@@ -53,6 +53,12 @@
 <div class="profile-detail"><div><h3 id="profileField"></h3><p>Most frequent nonblank values (up to 5)</p><div id="profileFrequency"></div></div>
 <div><h3>Review recommendations</h3><p>Based on the current cleaned result. No automatic changes.</p><div id="profileAdvice"></div></div></div>
 </section>
+<section class="card" id="composite">
+<div class="flex"><div><h2>Composite key validation</h2><p>Choose 2–5 fields that together identify a record. Repeats are flagged, never deleted by this check.</p></div></div>
+<div id="compositeChoices" class="composite-choices" role="group" aria-label="Composite key columns"></div>
+<div class="group composite-actions"><button id="applyComposite" disabled>Apply key</button><button id="clearComposite" disabled>Clear key</button><button id="reviewComposite" disabled>Review repeated combinations</button></div>
+<p id="compositeStatus" role="status" class="note">No composite key configured.</p>
+<div id="compositeMetrics" class="composite-metrics"></div></section>
 <section class="card" id="audit">
 <div class="flex"><h2>Column studio</h2><span id="summary"></span></div>
 <p>Choose a column to override its cleaning rules. Changes apply immediately.</p>
@@ -83,7 +89,7 @@
 <form id="previewForm" class="preview-tools">
 <label>Search rows<input id="rowQuery" maxlength="200" placeholder="Find text or numbers…"></label>
 <label>Search column<select id="rowColumn"><option value="">All columns</option></select></label>
-<label>Show rows<select id="rowFilter"><option value="all">All rows</option><option value="missing">With missing cells</option><option value="duplicate">Duplicate group members</option><option value="invalid">With invalid formats</option><option value="key">Repeated configured keys</option><option value="pending">Pending source checks or blanks</option><option value="review">All filled or missing rows</option><option value="filled">With filled replacements (After)</option></select></label>
+<label>Show rows<select id="rowFilter"><option value="all">All rows</option><option value="missing">With missing cells</option><option value="duplicate">Duplicate group members</option><option value="invalid">With invalid formats</option><option value="key">Repeated configured keys</option><option value="composite">Repeated composite combinations</option><option value="pending">Pending source checks or blanks</option><option value="review">All filled or missing rows</option><option value="filled">With filled replacements (After)</option></select></label>
 <button type="submit" id="applyPreview" class="primary">Apply</button><button type="button" id="clearPreview">Clear</button>
 </form>
 <div class="flex preview-meta"><p id="caption" aria-live="polite"></p><div class="group"><button id="prevPage" disabled aria-label="Previous page">‹ Previous</button><small id="pageLabel"></small><button id="nextPage" disabled aria-label="Next page">Next ›</button></div></div>
