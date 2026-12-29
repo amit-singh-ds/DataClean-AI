@@ -6,6 +6,15 @@ import re
 import sys
 
 
+def validate_footer_version(version, page):
+    """Require exactly one documented version in the application footer."""
+    footers = re.findall(r"<footer\b[^>]*>(.*?)</footer\s*>", page, flags=re.IGNORECASE | re.DOTALL)
+    versions = [match for footer in footers for match in
+                re.findall(r"<small\b[^>]*>\s*(v[0-9]+\.[0-9]+\.[0-9]+)\s*</small\s*>", footer, flags=re.IGNORECASE)]
+    if versions != [version]:
+        raise ValueError("Application footer must document exactly the requested version.")
+
+
 def build_notes(version, readme, changelog):
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError("Version must match vX.Y.Z.")
@@ -34,7 +43,9 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("Usage: python release_notes.py vX.Y.Z")
     try:
-        print(build_notes(sys.argv[1], Path("README.md").read_text(encoding="utf-8"),
-                          Path("CHANGELOG.md").read_text(encoding="utf-8")))
+        notes = build_notes(sys.argv[1], Path("README.md").read_text(encoding="utf-8"),
+                            Path("CHANGELOG.md").read_text(encoding="utf-8"))
+        validate_footer_version(sys.argv[1], Path("static/index.html").read_text(encoding="utf-8"))
+        print(notes)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
