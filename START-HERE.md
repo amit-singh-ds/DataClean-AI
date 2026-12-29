@@ -72,3 +72,7 @@ For composite identifiers, select 2–5 columns under Composite keys and apply t
 
 Use Workflows to save named cleaning-rule checkpoints. Download the JSON before exiting, then import it after loading a dataset with matching columns; Restore applies the chosen checkpoint. No dataset rows or source checks are saved in the workflow file.
 
+
+### Badi CSV file (experimental)
+
+Dashboard ka 5 MiB limit change nahi hua. Badi CSV ke liye **LARGE-CSV.cmd** double-click karo. CSV ka full path paste karo, output filename select karo aur missing-value strategy choose karo. Ek CSV (100 MiB, 250,000 rows, 5,000,000 cells tak, whichever first) row-by-row process hogi. Output CSV aur JSON summary milegi. Existing file overwrite nahi hogi. Temporary deduplication index ke liye output folder mein free disk space chahiye. Is mode mein dashboard, ML, PDF, Excel, multi-file consolidation aur full audit nahi hain.
