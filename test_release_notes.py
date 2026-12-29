@@ -1,7 +1,7 @@
 # Copyright 2026 Amit Kumar Singh
 # SPDX-License-Identifier: Apache-2.0
 import unittest
-from release_notes import build_notes, validate_footer_version
+from release_notes import build_notes, validate_footer_version, validate_report_version
 
 
 class ReleaseNotesTests(unittest.TestCase):
@@ -28,6 +28,11 @@ class ReleaseNotesTests(unittest.TestCase):
         for page in pages:
             with self.subTest(page=page), self.assertRaises(ValueError):
                 validate_footer_version("v0.16.1", page)
+
+    def test_report_version_matches(self):
+        validate_report_version("v0.16.1", "v0.16.1")
+        with self.assertRaises(ValueError):
+            validate_report_version("v0.16.1", "v0.12.0")
 
     def test_reject_changelog_mismatch(self):
         with self.assertRaises(ValueError):
