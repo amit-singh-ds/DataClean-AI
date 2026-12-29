@@ -174,6 +174,10 @@ Import samples/audit.csv. Open Column studio and choose Amount → Median, City 
 - Missing rules override the sidebar per column. Mean is rounded to four decimals. Median uses the middle value or midpoint. A tied mode leaves blanks unchanged. Review imputed values before analysis. Rows dropped by any column rule are excluded from the final table.
 - The score only measures completeness and uniqueness. The PDF adds a column audit with eight fields per page. Header labels in this lightweight PDF use up to 28 ASCII characters, with unsupported characters shown as question marks. CSV and Excel retain Unicode.
 
+## Monthly sales reconciliation walkthrough
+
+Try the [synthetic sales case](docs/sales-reconciliation-case.md) with a ready-to-import dataset, reusable rules and a separate fictional source reference. It demonstrates duplicate removal, unresolved business keys, non-destructive validation, unverified estimates and manually checked replacements. The case is covered by end-to-end tests and is not a real client engagement.
+
 ## Reproducible portfolio example
 
 Import samples/orders.csv or samples/orders.xlsx. Both contain synthetic order data. Switch between Before and After and inspect blanks in the column chart. Each change recomputes from the original. Export a full cleaned CSV or Excel workbook and a multi-page PDF report.

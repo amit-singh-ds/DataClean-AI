@@ -1,0 +1,15 @@
+Order ID,Line,Order Date,City,Status,Amount
+ORD-001,1,2026-11-01,Pune,Completed,100
+ ORD-001 ,1,2026-11-01,Pune,Completed,100
+ORD-001,2,2026-11-01,Pune,Completed,150
+ORD-002,1,2026/11/02,Mumbai,Completed,200
+ORD-002,1,2026-11-02,Mumbai,Completed,200
+ORD-003,1,2026-11-03,Delhi,Pending,
+ORD-004,1,2026-11-04,,Completed,300
+ORD-005,1,2026-11-05,Pune,complete,400
+ORD-006,1,2026-11-06,Pune,Completed,12000
+ORD-007,1,2026-11-07,Mumbai,Completed,500
+ORD-007,1,2026-11-07,Mumbai,Completed,550
+ORD-008,1,2026-11-31,Delhi,Pending,600
+ORD-009,,2026-11-09,Pune,Pending,700
+ORD-001,1,2026-11-01,Pune,Completed,100
