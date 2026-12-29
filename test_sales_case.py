@@ -10,6 +10,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 from app import app
+from quality_pdf import REPORT_VERSION
 
 SAMPLES = Path(__file__).resolve().parent / 'samples'
 RAW = (SAMPLES / 'sales-review.csv').read_bytes()
@@ -102,6 +103,8 @@ class SalesCase(unittest.TestCase):
         pdf = self.request('pdf', recipe=recipe, confirmations=[token])
         self.assertTrue(pdf.data.startswith(b'%PDF'))
         self.assertIn(b'15875'.hex().encode(), pdf.data)
+        self.assertIn(f'DATACLEAN AI    /    {REPORT_VERSION}'.encode().hex().encode(), pdf.data)
+        self.assertIn(b'App does not independently verify sources.'.hex().encode(), pdf.data)
 
     def test_recipe_round_trip(self):
         exported = json.loads(self.request('recipe').data)
