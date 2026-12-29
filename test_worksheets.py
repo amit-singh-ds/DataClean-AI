@@ -104,6 +104,37 @@ class WorksheetTests(unittest.TestCase):
                 data={'file':(io.BytesIO(b'ID\n001\n'), 'x.csv'), **params})
             self.assertEqual(result.status_code, 400)
 
+    def test_numeric_export_roundtrip_with_trailing_blank(self):
+        raw = b'ID,City,Amount\n001,Pune,1200\n002,,\n003,Delhi,800\n'
+        client = app.test_client()
+        headers = {'X-Local': '1'}
+        exported = client.post('/process', headers=headers, data={
+            'file': (io.BytesIO(raw), 'orders.csv'),
+            'kind': 'xlsx', 'mode': 'keep', 'measure': '2'})
+        self.assertEqual(exported.status_code, 200)
+        imported = client.post('/process', headers=headers, data={
+            'file': (io.BytesIO(exported.data), 'cleaned.xlsx'),
+            'sheet': '0', 'mode': 'keep'})
+        self.assertEqual(imported.status_code, 200, imported.get_json())
+        self.assertEqual(imported.json['cleaned'], [
+            ['001', 'Pune', '1200'], ['002', '', ''], ['003', 'Delhi', '800']])
+        self.assertEqual(imported.json['after']['missing'], 2)
+        self.assertEqual(imported.json['after']['duplicates'], 0)
+
+    def test_dimensionless_xlsx_rejects_extra_fields(self):
+        book = Workbook(write_only=True)
+        sheet = book.create_sheet()
+        sheet.append(['ID', 'Amount'])
+        sheet.append(['001', 10, 'unexpected'])
+        out = io.BytesIO()
+        book.save(out)
+        with self.assertRaisesRegex(ValueError, 'needs 2 fields'):
+            read_table(out.getvalue(), 'extra.xlsx')
+
+    def test_csv_short_rows_remain_invalid(self):
+        with self.assertRaisesRegex(ValueError, 'needs 2 fields'):
+            read_table(b'ID,Amount\n001\n', 'short.csv')
+
     def test_metadata_local_guard(self):
         result = app.test_client().post('/process', data={'kind': 'sheets'})
         self.assertEqual(result.status_code, 403)

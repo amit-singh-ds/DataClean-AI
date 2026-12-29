@@ -59,12 +59,12 @@ def read_table(data, name, sheet_index=None):
                 if any(c.data_type == 'f' for c in row):
                     raise ValueError('Paste formulas as values before importing.')
                 yield ['' if c.value is None else str(c.value) for c in row]
-        return collect(records())
+        return collect(records(), pad_xlsx=True)
     finally:
         book.close()
 
 
-def collect(records):
+def collect(records, *, pad_xlsx=False):
     raw_header = next(records, [])
     total = sum(map(len, raw_header))
     check_text_budget(total)
@@ -78,6 +78,10 @@ def collect(records):
     for row in records:
         if not row:
             continue
+        # Dimensionless XLSX sheets can omit trailing blank cells. Preserve
+        # their positions without relaxing CSV or overwide-row validation.
+        if pad_xlsx and len(row) < width:
+            row = row + [''] * (width - len(row))
         if len(row) != width:
             raise ValueError(f'Record {len(rows)+2} needs {width} fields.')
         if len(rows) >= min(20000, 200000 // width):
