@@ -314,6 +314,12 @@ async function load(file, demo=false) {
   $('worksheet').replaceChildren();
   source = demo?'insights':file;
   $('name').textContent = demo?'Sample · insights.csv':Array.isArray(file)?file.length+' files · Consolidated dataset':file ? file.name : 'Sample · orders.csv';
+  if(file && !Array.isArray(file) && file.size>5*1024**2){
+    $('status').textContent=/\.csv$/i.test(file.name)
+      ? 'Dashboard limit is 5 MiB. For basic cleaning of larger CSV files, use LARGE-CSV.cmd in the project folder.'
+      : 'Dashboard limit is 5 MiB. Split the workbook or export it to CSV.';
+    return;
+  }
   if(Array.isArray(file)){
     if(file.length>5 || file.reduce((total,item)=>total+item.size,0)>5*1024**2){
       $('status').textContent='Select up to 5 files totaling no more than 5 MiB.';
