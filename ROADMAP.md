@@ -3,6 +3,7 @@
 This is a proposed direction, not a commitment to delivery dates.
 
 ## Available
+- Current-run value-free cleaning audit and before/after issue CSV exports with imported record mapping.
 - Opt-in per-column numeric range and permitted-value checks, failure review, recipe persistence and aggregate PDF counts.
 - Explicit named workflow checkpoints with portable JSON import/export and restore; no raw records saved.
 - Offline CSV and XLSX cleaning, review and exports.

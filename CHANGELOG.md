@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 — traceable cleaning and quality reports
+
+- Export a value-free current-run cleaning audit identifying changed retained cells and explicit removal reasons for initial duplicates, missing-value rules and final duplicates.
+- Export before/after quality issues for missing values, invalid formats, custom constraints, repeated keys, duplicate rows and composite keys; no raw cell values in either new report.
+- Add dashboard downloads, documentation and tests; retain existing export behavior, limits and scoring. Reports are snapshots, not persistent audit history.
+
 ## 0.14.0 — custom business validation
 
 - Add opt-in inclusive decimal ranges and exact permitted-value lists per column. No automatic data changes or row deletion.

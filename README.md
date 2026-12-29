@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.14.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.15.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
@@ -112,6 +112,12 @@ Open Data preview to inspect any page of the original or cleaned table. Search b
 For mixed numeric fields, select **Number · decimal** in Column studio to flag values that are not plain decimal strings (currency symbols and grouping separators are not accepted). Empty cells are handled separately. Like email, phone and date checks, these are syntax checks and do not establish factual accuracy. Choose **With invalid formats** to review affected rows, including invalid replacement values in the After table.
 
 Preview filters never remove data and do not alter exports or the quality score. Duplicate-group review includes every member of an exactly matching row group. It differs from the dashboard duplicate count, which counts extra copies only. Preview requests are processed locally without keeping a cached dataset on the server. Cleaned-page requests recompute the cleaning rules and skip model training; this trades a little repeated processing for bounded memory and privacy.
+
+## Audit reports · 0.15.0
+
+The Audit reports section downloads two local CSV files. Cleaning audit reconciles each changed retained cell (trimmed, filled, normalized) and removed record (initial duplicate, missing-value rule, final duplicate). Imported record numbers refer to parsed data records, not physical spreadsheet or CSV line numbers. Cleaned record numbers are populated only for retained rows. Removed records receive a single removal event; interim changes to removed cells are not reported.
+
+Quality issues lists before/after missing cells, invalid formats, exact repeated configured keys, custom constraint failures, full duplicate-row group members, and incomplete/repeated composite keys. Multiple issues on one cell or row are joined with semicolons. This does not include ML anomaly scores, unverified replacements (use Review audit), or factual correctness. Both files omit cell values, truncate column labels to 120 characters, and preserve column numbers; labels and record positions may still be sensitive. CSV formula-like text is escaped. A header-only export means no events of that report type. Reports are current-run snapshots, not a persistent or tamper-evident audit ledger; save copies explicitly if needed.
 
 ## Business validation · 0.14.0
 

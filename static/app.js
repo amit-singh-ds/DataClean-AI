@@ -232,7 +232,7 @@ async function run(kind = '', recipe = null) {
       if (data) {renderInsights();renderProfile();}
       const a = document.createElement('a');
       a.href = URL.createObjectURL(result);
-      a.download = kind === 'pdf' ? 'quality.pdf' : kind === 'recipe' ? 'cleaning-recipe.json' : kind === 'review' ? 'review-audit.csv' : kind === 'cleared' ? 'review-cleared.csv' : 'cleaned.'+kind;
+      a.download = kind === 'pdf' ? 'quality.pdf' : kind === 'recipe' ? 'cleaning-recipe.json' : kind === 'review' ? 'review-audit.csv' : kind === 'cleared' ? 'review-cleared.csv' : kind === 'audit' ? 'cleaning-audit.csv' : kind === 'issues' ? 'quality-issues.csv' : 'cleaned.'+kind;
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     } else {
@@ -247,7 +247,7 @@ async function run(kind = '', recipe = null) {
       render();
     }
     $('status').textContent = recipe !== null ? 'Recipe applied. Review the result before exporting.' : data.after.rows ? '' : 'No rows left. Change the cleaning rules.';
-    buttons.forEach(b => b.disabled = !data.after.rows && !['pdf','recipe','review','cleared'].includes(b.dataset.kind));
+    buttons.forEach(b => b.disabled = !data.after.rows && !['pdf','recipe','review','cleared','audit','issues'].includes(b.dataset.kind));
     $('loadRecipe').disabled=false;
     setPreviewBusy(false);
     if(kind)$('previewStatus').textContent='';
@@ -256,7 +256,7 @@ async function run(kind = '', recipe = null) {
     $('status').textContent = err.message;
     if (!kind && recipe === null) document.querySelector('article').hidden = true;
     else if (data) {
-      buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe','review','cleared'].includes(b.dataset.kind));
+      buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe','review','cleared','audit','issues'].includes(b.dataset.kind));
       $('loadRecipe').disabled=false;
       renderInsights();
       renderProfile();

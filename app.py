@@ -17,6 +17,7 @@ from quality_pdf import report
 from analysis_rules import analyze
 from recipes import validate_recipe, parse_recipe, MAX_RECIPE_BYTES
 from workflows import parse_workflow
+from audit_reports import audit_rows, issue_rows, AUDIT_FIELDS, ISSUE_FIELDS
 from table_preview import preview_page
 from profiling import column_profiles, recommendations
 from validation import validation_columns, composite_summary
@@ -134,7 +135,7 @@ def process():
             validate_recipe(dict(version=1, header=header, settings=settings), header, candidates)
         key = settings.get('composite_key', [])
         kind = opts.get('kind')
-        if kind not in (None, '', 'preview', 'recipe', 'pdf', 'csv', 'xlsx', 'review', 'cleared'):
+        if kind not in (None, '', 'preview', 'recipe', 'pdf', 'csv', 'xlsx', 'review', 'cleared', 'audit', 'issues'):
             raise ValueError('Choose a valid action.')
         confirmed = parse_confirmations(opts.get('confirmations', '[]'))
         view = opts.get('view', 'cleaned')
@@ -145,8 +146,17 @@ def process():
                 return preview_page(header, rows, candidates, settings['rules'], opts, composite_key=key)
         trim, dedup, mode = settings['trim'], settings['dedup'], settings['mode']
         measure = int(settings['measure']) if settings['measure'] else None
+        removed = {} if kind == 'audit' else None
         result, changes, details, insights, source = analyze(header, rows, candidates, trim, dedup, mode,
-                                           settings['fill'], measure, json.dumps(settings['rules']), int(opts.get('focus') or -1), include_insights=kind in (None, '', 'pdf'), include_source=True)
+                                           settings['fill'], measure, json.dumps(settings['rules']), int(opts.get('focus') or -1), include_insights=kind in (None, '', 'pdf'), include_source=True, removed=removed)
+        if kind == 'audit':
+            return send_file(export(AUDIT_FIELDS, audit_rows(header, rows, result, source, removed, trim), 'csv'),
+                             download_name='cleaning-audit.csv', as_attachment=True)
+        if kind == 'issues':
+            rule_map = settings['rules']
+            issues = chain(issue_rows(header, rows, range(1, len(rows)+1), 'before', candidates, rule_map, key),
+                           issue_rows(header, result, source, 'after', candidates, rule_map, key))
+            return send_file(export(ISSUE_FIELDS, issues, 'csv'), download_name='quality-issues.csv', as_attachment=True)
         records = record_review(rows, result, source) if kind in (None, '', 'pdf', 'preview', 'review', 'cleared') else None
         attestations = decisions(data, name, result, records, details, confirmed) if records is not None else None
         if kind == 'preview':
@@ -199,3 +209,4 @@ if __name__ == '__main__':
     print('Open', url, ' | Ctrl+C to stop', flush=True)
     threading.Timer(.6, webbrowser.open, args=(url,)).start()
     server.serve_forever()
+

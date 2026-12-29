@@ -50,6 +50,10 @@ Data preview → After → Show review rows. Filled cell ka original record chec
 
 Numeric column mein sirf supported plain decimals Excel numbers banenge. Invalid ya zyada precision wali replacement values text rahengi; blank amount empty rahega. Excel totals mein text count nahi hota, isliye report aur original source se result check karo. CSV mein formula-jaisi values ko guard kiya jata hai; literal text preserve karne ke liye XLSX prefer karo.
 
+## Audit reports (v0.15.0)
+
+Open Audit reports to download the cleaning audit and before/after quality issues CSV. The files identify imported records and affected columns, not raw cell values. Keep the files private; they describe the currently selected rules, not a permanent history. Empty reports still include headers.
+
 ## Advanced validation (v0.14.0)
 
 In Column studio, select Business validation, choose inclusive numeric range or exact permitted values (one per line), then Apply constraint. Review failed values before export. Constraints flag only; blanks are separate. Use None and Apply to remove a constraint. Recipes and workflows preserve these settings; keep permitted values private if sensitive.
