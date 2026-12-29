@@ -8,6 +8,15 @@ from zipfile import ZipFile
 
 from openpyxl import load_workbook
 
+MAX_TABLE_CHARS = 8 * 1024**2
+MAX_HEADER_CHARS = 256
+
+
+def check_text_budget(total):
+    """Count logical characters, including repeated spreadsheet strings."""
+    if total > MAX_TABLE_CHARS:
+        raise ValueError("Table text exceeds 8 Mi characters. Split the file or keep long missing values empty.")
+
 
 def read_table(data, name):
     if name.lower().endswith('.csv'):
@@ -34,10 +43,15 @@ def read_table(data, name):
 
 
 def collect(records):
-    header = [x.strip() for x in next(records, [])]
+    raw_header = next(records, [])
+    total = sum(map(len, raw_header))
+    check_text_budget(total)
+    header = [x.strip() for x in raw_header]
     width = len(header)
     if not 1 <= width <= 100 or not all(header) or len(set(header)) != width:
         raise ValueError('Use 1–100 unique, nonempty column names.')
+    if any(len(name) > MAX_HEADER_CHARS for name in header):
+        raise ValueError('Column names must contain at most 256 characters.')
     rows = []
     for row in records:
         if not row:
@@ -46,6 +60,8 @@ def collect(records):
             raise ValueError(f'Record {len(rows)+2} needs {width} fields.')
         if len(rows) >= min(20000, 200000 // width):
             raise ValueError('Limit exceeded. Split into 20,000 rows or 200,000 cells.')
+        total += sum(map(len, row))
+        check_text_budget(total)
         rows.append(row)
     if not rows:
         raise ValueError('Include at least one data row.')
@@ -76,10 +92,12 @@ def clean(rows, trim=True, dedup=True, mode='keep', fill='Unknown', measure=None
                 if not value.strip() and i != measure:
                     row[i] = fill.strip()
                     changes['filled'] += 1
-        if dedup and tuple(row) in seen:
-            changes['repeated'] += 1
-            continue
-        seen.add(tuple(row))
+        if dedup:
+            key = tuple(row)
+            if key in seen:
+                changes['repeated'] += 1
+                continue
+            seen.add(key)
         output.append(row)
         if return_source:
             source.append(record)
@@ -97,3 +115,4 @@ def measures(header, rows):
                           and re.fullmatch(r'-?(0|[1-9][0-9]*)(\.[0-9]+)?', v) for v in values):
             result.append(index)
     return result
+

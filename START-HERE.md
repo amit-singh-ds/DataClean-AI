@@ -12,6 +12,8 @@
 
 ## Agar dikkat aaye
 
+- Table text limit aaye toh file split karo ya long-text column mein Most frequent ki jagah Keep empty select karo. Import/cleaning mein 8 Mi characters, header mein 256 characters aur CSV download mein 64 MiB ki safety limit hai. Koi value silently cut nahi hoti.
+
 - pip error aaye toh internet aur Python version check karke START.cmd phir chalao.
 - Python badla hai toh app band karo aur project ke andar .venv folder ko .venv-old rename karke phir start karo.
 - CSV error mein Excel se CSV UTF-8 (comma delimited) save karo. Har column ka unique naam rakho.

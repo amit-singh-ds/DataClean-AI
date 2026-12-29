@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.15.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.16.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
@@ -113,6 +113,10 @@ For mixed numeric fields, select **Number · decimal** in Column studio to flag 
 
 Preview filters never remove data and do not alter exports or the quality score. Duplicate-group review includes every member of an exactly matching row group. It differs from the dashboard duplicate count, which counts extra copies only. Preview requests are processed locally without keeping a cached dataset on the server. Cleaned-page requests recompute the cleaning rules and skip model training; this trades a little repeated processing for bounded memory and privacy.
 
+## Resource safeguards · 0.16.0
+
+Imports and intermediate cleaning tables now allow at most 8 Mi characters (8,388,608 Unicode code points, not bytes), counting repeated strings and the header. Column names are limited to 256 characters after trimming. CSV exports stop at 64 MiB, including audit exports; no partial file is sent. Oversized requests return a JSON error. If long-text mode filling exceeds the budget, keep gaps empty or split the dataset. No values are silently truncated. These safeguards reduce resource amplification, but are not an absolute memory guarantee.
+
 ## Audit reports · 0.15.0
 
 The Audit reports section downloads two local CSV files. Cleaning audit reconciles each changed retained cell (trimmed, filled, normalized) and removed record (initial duplicate, missing-value rule, final duplicate). Imported record numbers refer to parsed data records, not physical spreadsheet or CSV line numbers. Cleaned record numbers are populated only for retained rows. Removed records receive a single removal event; interim changes to removed cells are not reported.
@@ -197,7 +201,7 @@ Under Numeric column select Amount before exporting the sample. The local rule s
 ## Scope and limits
 
 - UTF-8 comma-separated CSV with optional BOM, or first worksheet of XLSX. Blank CSV lines are skipped. Use unique, nonblank headers and rectangular data. No XLS, macros or formula processing. Paste formulas as values first.
-- 5 MiB input, 24 MiB expanded workbook, 100 columns, 20,000 data rows and 200,000 data cells, whichever comes first. Preview shows up to 50 rows per page and searches all imported rows. Column bars use the original row count as a common scale. These caps target modest hardware. Memory usage varies by file.
+- 5 MiB input, 24 MiB expanded workbook, 100 columns, 20,000 data rows, 200,000 data cells, 256 characters per trimmed column name and 8 Mi logical table characters during import and cleaning, whichever comes first. CSV exports are limited to 64 MiB. Preview shows up to 50 rows per page and searches all imported rows. Column bars use the original row count as a common scale. These caps target modest hardware. Memory usage varies by file.
 - Values are processed as text. Workbook styles, types, formatting and other sheets are discarded. Store IDs as text before import. Excel output defaults to text cells. Convert numeric measures explicitly before calculating. CSV uses a conservative apostrophe guard for formula-like prefixes and leading tab/CR/LF. Prefer XLSX to preserve literal strings. Inspect results before opening in other software.
 - engine.py handles parsing, cleaning and scoring. app.py serves the local API and creates exports. static/ uses plain browser JavaScript and CSS. No bundler.
 
