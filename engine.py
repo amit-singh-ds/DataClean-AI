@@ -18,18 +18,36 @@ def check_text_budget(total):
         raise ValueError("Table text exceeds 8 Mi characters. Split the file or keep long missing values empty.")
 
 
-def read_table(data, name):
+def open_workbook(data):
+    """Apply the existing expanded-workbook limit to discovery and import."""
+    with ZipFile(io.BytesIO(data)) as archive:
+        if sum(item.file_size for item in archive.infolist()) > 24 * 1024**2:
+            raise ValueError('Workbook expands beyond 24 MiB.')
+    return load_workbook(io.BytesIO(data), read_only=True, keep_links=False)
+
+
+def workbook_sheets(data):
+    book = open_workbook(data)
+    try:
+        return [dict(name=sheet.title, state=sheet.sheet_state) for sheet in book.worksheets]
+    finally:
+        book.close()
+
+
+def read_table(data, name, sheet_index=None):
     if name.lower().endswith('.csv'):
+        if sheet_index is not None:
+            raise ValueError('Worksheet selection is only available for XLSX files.')
         stream = io.StringIO(data.decode('utf-8-sig'), newline='')
         return collect(csv.reader(stream, strict=True))
     if not name.lower().endswith('.xlsx'):
         raise ValueError('Choose a CSV or XLSX file.')
-    with ZipFile(io.BytesIO(data)) as archive:
-        if sum(item.file_size for item in archive.infolist()) > 24 * 1024**2:
-            raise ValueError('Workbook expands beyond 24 MiB.')
-    book = load_workbook(io.BytesIO(data), read_only=True, keep_links=False)
+    book = open_workbook(data)
     try:
-        sheet = book.worksheets[0]
+        index = 0 if sheet_index is None else sheet_index
+        if type(index) is not int or not 0 <= index < len(book.worksheets):
+            raise ValueError('Choose an existing worksheet.')
+        sheet = book.worksheets[index]
         if (sheet.max_column or 0) > 100:
             raise ValueError('Maximum 100 columns.')
         def records():

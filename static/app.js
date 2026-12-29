@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let source, data, view = 'cleaned', version = 0, timer;
+let worksheetIndex=null, workbookLoading=false;
 const confirmations = new Set();
 let checkpoints=[], workflowBusy=false;
 
@@ -92,6 +93,7 @@ function requestBody(kind){
   const body=new FormData();
   if(source==='insights')body.append('sample','insights');
   else if(source)body.append('file',source);
+  if(worksheetIndex!==null)body.append('sheet',String(worksheetIndex));
   for(const id of ['trim','dedup'])body.append(id,$(id).checked?'1':'0');
   for(const id of ['mode','fill','measure'])body.append(id,$(id).value);
   body.append('kind',kind);
@@ -210,6 +212,7 @@ function render() {
 }
 
 async function run(kind = '', recipe = null) {
+  if(workbookLoading)return;
   clearTimeout(timer);
   const ticket = ++version;
   workflowBusy=false;
@@ -265,7 +268,14 @@ async function run(kind = '', recipe = null) {
   }
 }
 
-function load(file, demo=false) {
+function resetDataset(demo=false) {
+  clearTimeout(timer);
+  ++version;
+  cancelPreview();
+  data=null;
+  document.querySelector('article').hidden=true;
+  document.querySelectorAll('[data-kind]').forEach(b=>b.disabled=true);
+  $('loadRecipe').disabled=true;
   confirmations.clear();
   checkpoints=[];workflowBusy=false;
   $('workflowStatus').textContent='';$('checkpointName').value='';
@@ -278,11 +288,50 @@ function load(file, demo=false) {
   historyList=[snapshot()];
   cursor=0;
   historyButtons();
+  view = 'cleaned';
+  setPreviewBusy(true);
+}
+
+async function load(file, demo=false) {
+  resetDataset(demo);
+  worksheetIndex=null;
+  workbookLoading=false;
+  $('worksheetPicker').hidden=true;
+  $('worksheet').replaceChildren();
   source = demo?'insights':file;
   $('name').textContent = demo?'Sample · insights.csv':file ? file.name : 'Sample · orders.csv';
-  view = 'cleaned';
+  if(file && /\.xlsx$/i.test(file.name)){
+    workbookLoading=true;
+    const ticket=version;
+    $('status').textContent='Reading worksheet names locally…';
+    const body=new FormData();
+    body.append('file',file);
+    body.append('kind','sheets');
+    try{
+      const res=await fetch('/process',{method:'POST',body,headers:{'X-Local':'1'}});
+      if(!res.ok)throw Error(res.status===413?'File too large.':(await res.json()).error);
+      const info=await res.json();
+      if(ticket!==version)return;
+      if(!info.sheets.length)throw Error('Workbook has no worksheets.');
+      $('worksheet').replaceChildren(...info.sheets.map((sheet,i)=>
+        new Option(sheet.name+(sheet.state==='visible'?'':' ('+sheet.state+')'),String(i))));
+      $('worksheetPicker').hidden=false;
+      worksheetIndex=0;
+    }catch(err){
+      if(ticket!==version)return;
+      $('status').textContent=err.message;
+      return;
+    }finally{
+      if(ticket===version)workbookLoading=false;
+    }
+  }
   run();
 }
+$('worksheet').onchange=()=>{
+  worksheetIndex=Number($('worksheet').value);
+  resetDataset();
+  run();
+};
 $('mlDemo').onclick=()=>load(null,true);
 $('demo').onclick = () => load(null);
 $('upload').onclick = () => $('file').click();
@@ -307,6 +356,7 @@ for (const id of ['trim','dedup','mode','measure']) $(id).onchange = () => {
   commit();
 };
 $('fill').oninput = () => {
+  if(workbookLoading)return;
   clearTimeout(timer);
   document.querySelectorAll('[data-kind]').forEach(b=>b.disabled=true);
   ++version;

@@ -21,8 +21,8 @@ def parse_confirmations(encoded):
     return set(values)
 
 
-def decisions(data, name, rows, records, details, confirmed):
-    """Bind an attestation to exact imported bytes, source position, column, rule and value."""
+def decisions(data, name, rows, records, details, confirmed, sheet_index=None):
+    """Bind an attestation to exact imported bytes, worksheet, source position, column, rule and value."""
     digest = hashlib.sha256(data).hexdigest()
     fmt = name.rsplit('.', 1)[-1].lower()
     output = []
@@ -30,6 +30,8 @@ def decisions(data, name, rows, records, details, confirmed):
         cells = {}
         for col in record['filled']:
             identity = [digest, fmt, record['source_record'], col, details[col]['method'], row[col]]
+            if fmt == 'xlsx':
+                identity.append(0 if sheet_index is None else sheet_index)
             token = hashlib.sha256(json.dumps(identity, ensure_ascii=True, separators=(',', ':')).encode()).hexdigest()
             cells[str(col)] = dict(token=token, confirmed=token in confirmed)
         output.append(cells)
