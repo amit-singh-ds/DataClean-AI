@@ -1,7 +1,7 @@
 # Copyright 2026 Amit Kumar Singh
 # SPDX-License-Identifier: Apache-2.0
 import unittest
-from release_notes import build_notes
+from release_notes import build_notes, validate_footer_version
 
 
 class ReleaseNotesTests(unittest.TestCase):
@@ -14,6 +14,20 @@ class ReleaseNotesTests(unittest.TestCase):
         for tag in ("v0.7.0", "v0.8.00", "v0.8.0; exit 1", "main", "v0.8"):
             with self.subTest(tag=tag), self.assertRaises(ValueError):
                 build_notes(tag, "**v0.8.0**", "## 0.8.0\n- Current")
+
+    def test_footer_version_matches(self):
+        validate_footer_version("v0.16.1", '<footer><span>Local</span><small>v0.16.1</small></footer>')
+
+    def test_reject_missing_wrong_or_duplicate_footer_version(self):
+        pages = [
+            '<main><small>v0.16.1</small></main>',
+            '<footer><small>v0.16.0</small></footer>',
+            '<footer><small>v0.16.1</small><small>v0.16.1</small></footer>',
+            '<footer><small>v0.16.1</small><small>v0.16.0</small></footer>',
+        ]
+        for page in pages:
+            with self.subTest(page=page), self.assertRaises(ValueError):
+                validate_footer_version("v0.16.1", page)
 
     def test_reject_changelog_mismatch(self):
         with self.assertRaises(ValueError):
