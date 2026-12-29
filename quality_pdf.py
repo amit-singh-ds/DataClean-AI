@@ -3,7 +3,7 @@
 """Multi-page PDF using standard PDF fonts and ASCII summary statistics."""
 import io
 
-REPORT_VERSION = "v0.17.0"
+REPORT_VERSION = "v0.17.1"
 
 
 def report(before, after, changes, mode, trim, dedup, header, details, insights=None, review=None, verification=None, profiling=None, composite=None):

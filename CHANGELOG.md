@@ -1,11 +1,17 @@
 # Changelog
 
+## 0.17.1 — Excel round-trip reliability and Windows verification
+
+- Fix XLSX imports when a dimensionless worksheet omits trailing blank cells, including a blank selected numeric column exported by DataClean AI. Preserve missing values while keeping CSV and extra-field validation strict ([PR #26](https://github.com/amit-singh-ds/DataClean-AI/pull/26)).
+- Add three regression tests; all 164 tests passed on the maintainer's Windows laptop (Python 3.14.3). Re-import of the previously failing sample workbook retained 10 rows, four missing cells and a score of 92.0.
+- Document measured Windows benchmarks for the 20,000-row dashboard and separate 250,000-row streaming workflow, and the maintainer-reported successful export with Wi-Fi disconnected. Measurements exclude browser and other processes and are not performance guarantees.
+
 ## 0.17.0 — Worksheet selection, consolidation and large CSV mode
 
 - Select individual Excel worksheets without changing the original workbook. Switching sheets clears cleaning history, checkpoints and source confirmations; exports contain the selected sheet only.
 - Consolidate up to five matching CSV/XLSX files (5 MiB combined). Align reordered columns by exact trimmed header names, reject unmatched schemas, and remove duplicates across the combined dataset. Export a source manifest mapping imported record ranges to files. Batch XLSX imports use the first worksheet.
 - Add an experimental offline, standard-library large CSV cleaner and Windows launcher, with a bounded disk-backed exact deduplication index, basic trim/missing-value rules and CSV/JSON output. Supports up to 100 MiB, 250,000 rows and 5,000,000 cells, whichever limit applies first; requires free temporary disk space. This separate mode does not include the dashboard, ML, Excel/PDF exports, or full interactive audit.
-- Keep the interactive dashboard limits unchanged. Add synthetic benchmark tooling, worksheet and batch provenance safeguards, output overwrite protection and 31 new regression cases across the three feature changes. Linux synthetic streaming benchmark processed 250,000 rows in 3.363 seconds with 16.0 MiB process peak RSS; physical 4 GB Windows performance is not yet measured.
+- Keep the interactive dashboard limits unchanged. Add synthetic benchmark tooling, worksheet and batch provenance safeguards, output overwrite protection and 31 new regression cases across the three feature changes. Linux synthetic streaming benchmark processed 250,000 rows in 3.363 seconds with 16.0 MiB process peak RSS; physical 4 GB Windows performance had not yet been measured at the original release.
 
 ## 0.16.1 — Windows benchmark and sales reconciliation
 
