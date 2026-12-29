@@ -6,7 +6,7 @@
 4. Terminal khula rehne do. Browser nahi khula toh terminal ka http://127.0.0.1 wala poora link copy karo, port bhi.
 5. Sample par Before aur After dekho. Rows 12 se 10 hongi. Score 77.8 se 92 hoga. Missing cells 4 rahenge.
 6. Missing values → Fill with a value select karo. Sample mein Unknown lagega. Real data mein amount ko Unknown likhne se numeric analysis affect ho sakta hai. Pehle Keep empty try karo.
-7. Import file se samples/orders.xlsx try karo. Phir apni file ki copy use karo. Excel worksheet dropdown se sheet select karo. Ek baar mein ek sheet clean hogi; sheet badalne par rules, checkpoints aur confirmations reset honge. Export sirf selected sheet ka hoga. Formula ho toh Excel mein Paste Special → Values se copy banao.
+7. Import file se samples/orders.xlsx try karo. Phir apni file ki copy use karo. Excel worksheet dropdown se sheet select karo. Ek baar mein ek sheet clean hogi; sheet badalne par rules, checkpoints aur confirmations reset honge. Export sirf selected sheet ka hoga. Formula ho toh Excel mein Paste Special → Values se copy banao. Multiple files ke liye Import files mein Ctrl daba kar 2–5 CSV/XLSX select karo (total 5 MiB). Sab files mein column names same hone chahiye. Batch mein har XLSX ki first worksheet use hoti hai. Consolidated sources card mein file order aur record ranges check karo; Source manifest CSV bhi download kar sakte ho. Duplicate cleaning poore combined dataset par chalegi.
 8. CSV, Excel ya PDF report button dabao. Browser ke downloads mein result check karo. Close karne ke liye terminal mein Ctrl+C dabao.
 9. Tests ke liye setup ke baad PowerShell mein `.\.venv\Scripts\python.exe -m unittest -v` chalao.
 
