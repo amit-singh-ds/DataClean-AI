@@ -26,7 +26,7 @@ from verification import parse_confirmations, decisions, pending, verification_s
 from werkzeug.serving import make_server
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from engine import measures, clean, profile, read_table, workbook_sheets
+from engine import measures, clean, profile, read_table, workbook_sheets, combine_tables, MAX_BATCH_FILES, MAX_INPUT_BYTES
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 6 * 1024**2
@@ -123,30 +123,51 @@ def export(header, rows, kind, measure=None):
 def process():
     if request.headers.get('X-Local') != '1' or request.host.split(':')[0] not in ('127.0.0.1', 'localhost'):
         return {'error': 'Use the local dashboard.'}, 403
-    f = request.files.get('file')
+    files = request.files.getlist('file')
+    f = files[0] if files else None
     opts = request.form
     try:
-        if f:
+        manifest = []
+        multi = len(files) > 1
+        if multi:
+            if len(files) > MAX_BATCH_FILES:
+                raise ValueError('Import at most 5 files at a time.')
+            if opts.get('sheet') is not None or opts.get('kind') == 'sheets':
+                raise ValueError('Select worksheets individually when importing a single XLSX file. Batch import uses the first worksheet of each workbook.')
+            if any(not file.filename for file in files):
+                raise ValueError('Every selected file must have a filename.')
+            header, rows, manifest, data = combine_tables(
+                (file.read(MAX_INPUT_BYTES + 1), file.filename) for file in files)
+            name, sheet = 'consolidated.batch', None
+        elif f:
             data, name = f.read(), f.filename
         elif opts.get('sample') == 'insights':
             data, name = (Path(app.root_path)/'samples/insights.csv').read_bytes(), 'insights.csv'
         else:
             data, name = (Path(app.root_path)/'samples/orders.csv').read_bytes(), 'orders.csv'
-        if len(data) > 5 * 1024**2:
-            raise ValueError('Choose a file up to 5 MiB.')
-        if opts.get('kind') == 'sheets':
-            if not f or not name.lower().endswith('.xlsx'):
-                raise ValueError('Choose an XLSX workbook to list worksheets.')
-            return dict(sheets=workbook_sheets(data))
-        sheet = opts.get('sheet')
-        if sheet is not None:
-            if not re.fullmatch(r'[0-9]{1,6}', sheet):
-                raise ValueError('Choose an existing worksheet.')
-            sheet = int(sheet)
-        # Use the same canonical identity for implicit and explicit first-sheet imports.
-        if name.lower().endswith('.xlsx') and sheet is None:
-            sheet = 0
-        header, rows = read_table(data, name, sheet)
+        if not multi:
+            if len(data) > 5 * 1024**2:
+                raise ValueError('Choose a file up to 5 MiB.')
+            if opts.get('kind') == 'sheets':
+                if not f or not name.lower().endswith('.xlsx'):
+                    raise ValueError('Choose an XLSX workbook to list worksheets.')
+                return dict(sheets=workbook_sheets(data))
+            sheet = opts.get('sheet')
+            if sheet is not None:
+                if not re.fullmatch(r'[0-9]{1,6}', sheet):
+                    raise ValueError('Choose an existing worksheet.')
+                sheet = int(sheet)
+            # Use the same canonical identity for implicit and explicit first-sheet imports.
+            if name.lower().endswith('.xlsx') and sheet is None:
+                sheet = 0
+            header, rows = read_table(data, name, sheet)
+        if opts.get('kind') == 'sources':
+            if not manifest:
+                raise ValueError('Import multiple files to export a source manifest.')
+            labels = ['File number', 'File name', 'Worksheet', 'Imported records', 'First imported record', 'Last imported record']
+            fields = ['file', 'name', 'worksheet', 'rows', 'first', 'last']
+            return send_file(export(labels, ([str(entry[key]) for key in fields] for entry in manifest), 'csv'),
+                             download_name='source-manifest.csv', as_attachment=True)
         candidates = measures(header, rows)
         if opts.get('kind') == 'workflow':
             return parse_workflow(opts.get('workflow', ''), header, candidates)
@@ -221,7 +242,7 @@ def process():
                                    recommendations=recommendations(cleaned_profile, candidates, header, cleaned_validation)),
                     validation=dict(raw=raw_validation, cleaned=cleaned_validation, composite=composite),
                     insights=insights, details=details, candidates=candidates, header=header, before=before, after=after, changes=changes,
-                    raw=rows[:50], cleaned=result[:50], settings=settings)
+                    raw=rows[:50], cleaned=result[:50], settings=settings, sources=manifest)
     except (UnicodeError, csv.Error):
         return {'error': 'Use a valid comma-separated UTF-8 CSV.'}, 400
     except ValueError as exc:
