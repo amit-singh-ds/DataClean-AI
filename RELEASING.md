@@ -1,6 +1,6 @@
 # Release process (maintainers)
 
-1. Update the current version in README, the application footer and the top CHANGELOG entry.
+1. Update the current version in README, the application footer, the PDF `REPORT_VERSION` constant in `quality_pdf.py`, and the top CHANGELOG entry.
 2. Run `python -m unittest -v`, the browser smoke tests and `python benchmark.py`; merge the reviewed changes into main.
 3. In GitHub Actions, select **Publish release**, click **Run workflow**, choose main, and enter the documented version (e.g. v0.8.0).
 4. The workflow validates the version, runs tests and a benchmark, and publishes a release with source archives from the exact verified commit.
