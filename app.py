@@ -14,6 +14,7 @@ from flask import Flask, request, send_file
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from quality_pdf import report
+from spreadsheet_safety import csv_literal
 from analysis_rules import analyze
 from recipes import validate_recipe, parse_recipe, MAX_RECIPE_BYTES
 from workflows import parse_workflow
@@ -53,18 +54,7 @@ def index():
     return app.send_static_file('index.html')
 
 
-_PLAIN_DECIMAL = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)')
 _EXCEL_DECIMAL = re.compile(r'[+-]?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]*)?|\.[0-9]+)')
-_FORMULA_PREFIX = re.compile(r'^[\s\ufeff]*[=+\-@＝＋－＠]')
-_CONTROL_PREFIX = re.compile(r'^[ \ufeff]*[\t\r\n]')
-
-
-def csv_literal(value):
-    """Guard formula-like text while keeping plain signed decimals unchanged."""
-    if (_CONTROL_PREFIX.match(value) or
-            (_FORMULA_PREFIX.match(value) and not _PLAIN_DECIMAL.fullmatch(value.strip()))):
-        return "'" + value
-    return value
 
 
 def excel_number(value):

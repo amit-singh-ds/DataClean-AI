@@ -9,3 +9,7 @@ __pycache__/
 !samples/audit.csv
 !samples/insights.csv
 !samples/orders.xlsx
+
+# Local large-CSV reports and temporary indexes
+*.report.json
+.dataclean-*/

@@ -42,6 +42,18 @@ python app.py
 
 The browser opens a random loopback port. Stop with Ctrl+C. Use only on your own machine with trusted files. No database or cloud upload. Browser downloads and temporary files may persist locally. Do not expose this development server to a network.
 
+## Large CSV mode (offline, experimental)
+
+For CSV inputs too large for the interactive dashboard, double-click **LARGE-CSV.cmd** on Windows or run:
+
+```sh
+python large_csv.py "raw.csv" "cleaned.csv" --missing keep
+```
+
+The separate streaming workflow requires only Python 3.10+ and the standard library. It reads one bounded CSV record at a time and uses an exact temporary SQLite index on disk for duplicate removal. Default rules trim whitespace, keep missing cells, and retain the first duplicate after cleaning. Use `--missing drop` or `--missing fill --fill Unknown`, `--keep-duplicates` or `--keep-whitespace` if needed. No input files are altered; existing output CSVs or sibling `.report.json` files are never overwritten. The JSON summary reports basic counts, not a factual-quality score or source verification.
+
+Limits: one UTF-8 CSV, 100 MiB input, 250,000 rows, 5,000,000 cells, 100 columns, 65,536 characters per field, 1 Mi characters per logical record, 256 MiB output and 512 MiB temporary database. Free disk space is required in the output folder. Temporary local files are deleted on normal completion or handled errors; interrupted power or process termination may leave temporary data. Use trusted files and a private output directory. This mode does not provide the dashboard, ML, column-specific recipes, interactive audit, Excel or PDF exports, or multi-file consolidation. The default dashboard limits are unchanged. Run `python benchmark_large.py` to reproduce a 250,000-row, 2.5-million-cell synthetic CSV benchmark, or use `--rows 25000` for a smaller test. On one Linux development run (Python 3.12.16), 250,000 rows took 3.363 seconds, removed 249 injected duplicates and reached 16.0 MiB peak resident process memory. These measurements exclude the browser and other processes, are not a Windows 4 GB laptop test, and are not a general performance guarantee.
+
 ## Validation and key review · 0.11.0
 
 In **Column studio**, select a field and choose the new Integer, Nonnegative decimal (no minus sign), or Boolean syntax checks. The checks retain invalid values for inspection. Boolean accepts true/false, yes/no and 1/0 case-insensitively. The integer check accepts signed whole numbers, including leading zeros; nonnegative decimals accept optional plus and no minus or exponent. These are syntax checks, not evidence of factual accuracy.
