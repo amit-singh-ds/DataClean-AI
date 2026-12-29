@@ -26,7 +26,7 @@ from verification import parse_confirmations, decisions, pending, verification_s
 from werkzeug.serving import make_server
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from engine import measures, clean, profile, read_table
+from engine import measures, clean, profile, read_table, workbook_sheets
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 6 * 1024**2
@@ -134,7 +134,19 @@ def process():
             data, name = (Path(app.root_path)/'samples/orders.csv').read_bytes(), 'orders.csv'
         if len(data) > 5 * 1024**2:
             raise ValueError('Choose a file up to 5 MiB.')
-        header, rows = read_table(data, name)
+        if opts.get('kind') == 'sheets':
+            if not f or not name.lower().endswith('.xlsx'):
+                raise ValueError('Choose an XLSX workbook to list worksheets.')
+            return dict(sheets=workbook_sheets(data))
+        sheet = opts.get('sheet')
+        if sheet is not None:
+            if not re.fullmatch(r'[0-9]{1,6}', sheet):
+                raise ValueError('Choose an existing worksheet.')
+            sheet = int(sheet)
+        # Use the same canonical identity for implicit and explicit first-sheet imports.
+        if name.lower().endswith('.xlsx') and sheet is None:
+            sheet = 0
+        header, rows = read_table(data, name, sheet)
         candidates = measures(header, rows)
         if opts.get('kind') == 'workflow':
             return parse_workflow(opts.get('workflow', ''), header, candidates)
@@ -173,7 +185,7 @@ def process():
                            issue_rows(header, result, source, 'after', candidates, rule_map, key))
             return send_file(export(ISSUE_FIELDS, issues, 'csv'), download_name='quality-issues.csv', as_attachment=True)
         records = record_review(rows, result, source) if kind in (None, '', 'pdf', 'preview', 'review', 'cleared') else None
-        attestations = decisions(data, name, result, records, details, confirmed) if records is not None else None
+        attestations = decisions(data, name, result, records, details, confirmed, sheet_index=sheet) if records is not None else None
         if kind == 'preview':
             return preview_page(header, result, candidates, settings['rules'], opts, records, attestations, composite_key=key)
         if kind == 'cleared':
