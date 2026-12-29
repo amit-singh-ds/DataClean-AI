@@ -113,7 +113,34 @@ Review recommendations are deterministic rules based on the current cleaned resu
 
 Run `python benchmark.py` for a synthetic 20,000-row, 10-column CSV (200,000 cells, the current supported cell limit). It exercises the full local processing endpoint, including profiling and ML analytics. Run `python benchmark.py --exports` to additionally time CSV and Excel downloads at the same size. Run `python benchmark.py --memory` separately to trace peak Python allocations. On the development Linux environment with Python 3.12.16, the run took 1.041 seconds without tracing; peak traced Python allocations were 32.30 MiB (7.096 seconds with tracing). This is not total process RSS or a Windows/4 GB laptop measurement. Results depend on data, hardware and selected rules. No performance guarantee is implied.
 
-The benchmark also reports the native peak resident memory of its Python process: Windows peak working set, Linux/macOS `ru_maxrss`, expressed in MiB. This includes process startup and optional exports, excludes the browser and other processes, and is not equivalent to total system RAM. The counter is `null` when unavailable. Windows users can double-click `BENCHMARK.cmd` after the first setup (stop the app first), then copy the synthetic result for community feedback. Run without `--memory` for normal timing; tracing adds overhead. No real 4 GB Windows result is claimed yet.
+The benchmark also reports the native peak resident memory of its Python process: Windows peak working set, Linux/macOS `ru_maxrss`, expressed in MiB. This includes process startup and optional exports, excludes the browser and other processes, and is not equivalent to total system RAM. The counter is `null` when unavailable. Windows users can double-click `BENCHMARK.cmd` after the first setup (stop the app first), then copy the synthetic result for community feedback. Run without `--memory` for normal timing; tracing adds overhead. A maintainer-reported 4 GB Windows laptop benchmark is documented below.
+
+#### Windows laptop benchmark (29 December 2026)
+
+Measured by the maintainer on a Windows laptop with 4 GB RAM (reported hardware), Python 3.14.3, and the v0.17.0 source plus the Excel round-trip fix in [PR #26](https://github.com/amit-singh-ds/DataClean-AI/pull/26). The local automated suite passed all 164 tests before the measurements. Both benchmarks use generated synthetic data, not customer files; these are single-machine observations, not a performance guarantee.
+
+| Metric | Dashboard processing benchmark | Separate streaming CSV benchmark |
+| --- | ---: | ---: |
+| Input rows | 20,000 | 250,000 |
+| Input cells | 200,000 | 2,500,000 |
+| Input bytes | 1,060,980 | 13,263,727 |
+| Processing time | 8.833 s (with memory tracing) | 6.660 s |
+| Traced Python peak allocations | 37.57 MiB | Not measured |
+| Native peak resident process memory | 158.45 MiB | 28.63 MiB |
+| CSV export | 0.718 s; 1,047,649 bytes | Included in streaming processing |
+| XLSX export | 6.492 s; 807,611 bytes | Not supported in streaming mode |
+| Streaming duplicates removed | Not applicable | 249 |
+| Streaming output rows | Not applicable | 249,751 |
+| Streaming output bytes | Not applicable | 13,083,937 |
+
+Reproduce from the project folder in an existing Windows virtual environment:
+
+```powershell
+.\.venv\Scripts\python.exe benchmark.py --rows 20000 --memory --exports
+.\.venv\Scripts\python.exe benchmark_large.py --rows 250000
+```
+
+The native memory metric is Windows PeakWorkingSetSize over each benchmark process lifetime (including imports and, for the dashboard benchmark, optional exports). It does not include the browser, a separate running local server, or other processes and must not be interpreted as whole-system RAM usage. Memory tracing adds timing overhead. The streaming benchmark uses the separate bounded CSV workflow with an on-disk duplicate index; its 250,000-row limit is not the dashboard upload limit.
 
 CSV/XLSX exports, recipes and preview paging skip model training and profiling; PDF reports retain the existing analytical summary. The original v0.8.0 profile view was not included in PDF exports; v0.11.0 adds aggregate profiling pages, without listing frequent raw values.
 
