@@ -5,7 +5,7 @@
 <body id="overview">
 <aside>
 <div class="brand"><img src="/static/logo.svg" alt="" width="37">DataClean <em>AI</em></div>
-<nav><a href="#overview" class="current" data-icon="grid">Overview</a><a href="#compare" data-icon="chart">Quality analysis</a><a href="#insights" data-icon="pulse">ML insights</a><a href="#profiling" data-icon="chart">Data profiling</a><a href="#workflow" data-icon="file">Workflows</a><a href="#composite" data-icon="table">Composite keys</a><a href="#audit" data-icon="spark">Column studio</a><a href="#preview" data-icon="table">Data preview</a></nav>
+<nav><a href="#overview" class="current" data-icon="grid">Overview</a><a href="#compare" data-icon="chart">Quality analysis</a><a href="#insights" data-icon="pulse">ML insights</a><a href="#profiling" data-icon="chart">Data profiling</a><a href="#workflow" data-icon="file">Workflows</a><a href="#composite" data-icon="table">Composite keys</a><a href="#audit" data-icon="spark">Column studio</a><a href="#reports" data-icon="report">Audit reports</a><a href="#preview" data-icon="table">Data preview</a></nav>
 <section id="rules">
 <div class="flex"><h2>Cleaning rules</h2><button id="reset" title="Restore default rules">Reset</button></div>
 <label>Trim whitespace<input id="trim" type="checkbox" checked></label>
@@ -19,7 +19,7 @@
 <div class="group recipe-actions"><button disabled data-kind="recipe">Save rules</button><button disabled id="loadRecipe">Load rules</button></div>
 <input hidden id="recipeFile" type="file" accept=".json,application/json">
 <p>Reuse settings on files with matching columns. JSON includes column names and replacement text, but no data rows.</p></section>
-<footer><span class="dot"></span> Local processing <small>v0.14.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
+<footer><span class="dot"></span> Local processing <small>v0.15.0</small></footer><div class="credit">Developed by <a href="https://github.com/amit-singh-ds" target="_blank" rel="noopener noreferrer">Amit Kumar Singh</a><a href="https://github.com/amit-singh-ds/DataClean-AI" target="_blank" rel="noopener noreferrer">GitHub ↗ · Apache 2.0</a></div></aside>
 <main>
 <header class="flex"><div><small class="eyebrow">WORKSPACE</small><h1>Data overview</h1></div>
 <div class="group"><button id="theme" aria-label="Toggle light and dark theme" title="Switch theme" data-icon="sun"></button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button><button id="demo">Try sample</button><button class="primary" id="upload" data-icon="upload">Import file</button><input hidden type="file" id="file" accept=".csv,.xlsx"></div></header>
@@ -87,6 +87,13 @@
 <div id="stats"></div><p id="findings" aria-live="polite"></p><p id="validationFindings" aria-live="polite"></p>
 </div></div>
 <p>Observed statistics and format/outlier examples use the initial trim and duplicate stage; validation and key counts compare the original and final tables. Key checks do not change cleaning rules.</p>
+</section>
+<section class="card" id="reports">
+<div class="flex"><div><h2>Audit reports</h2><p>Trace current-run changes and unresolved issues using imported record numbers.</p></div></div>
+<div class="audit-report-grid">
+<div class="audit-report-item"><h3>Cleaning audit</h3><p>Changed retained cells and removed records, including initial duplicates, missing-value rules and final duplicates.</p><button data-kind="audit" data-icon="down">Download cleaning audit</button></div>
+<div class="audit-report-item"><h3>Quality issues</h3><p>Before and after issues: blanks, invalid formats, duplicate rows, repeated keys and custom constraints.</p><button data-kind="issues" data-icon="down">Download quality issues</button></div></div>
+<p class="note">Reports omit cell values, but column labels and record positions can still be sensitive. Each export reflects the current rules, not a persistent history. Keep files private.</p>
 </section>
 <section id="preview" class="card"><div class="flex"><div class="group"><h2>Data preview</h2><div class="switch"><button id="raw">Before</button><button id="cleaned" class="active">After</button></div></div>
 <div class="group exports"><button data-kind="pdf" data-icon="report">PDF report</button><button data-kind="csv" data-icon="down">CSV</button><button class="primary" data-kind="xlsx" data-icon="down">Excel</button></div></div>

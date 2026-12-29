@@ -54,13 +54,16 @@ def normalized(value, check):
     return value, True
 
 
-def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded, selected=None, include_insights=True, include_source=False):
+def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded, selected=None, include_insights=True, include_source=False, removed=None):
     rules = json.loads(encoded)
     if not isinstance(rules, dict) or len(rules) > len(header):
         raise ValueError('Invalid column rules.')
     if mode not in ('keep','fill','drop') or (mode == 'fill' and not fill.strip()):
         raise ValueError('Enter a replacement value.')
     work, changes, source = clean(rows, trim, dedup, return_source=True)
+    if removed is not None:
+        retained_sources = set(source)
+        removed.update((i, 'initial_duplicate') for i in range(1, len(rows)+1) if i not in retained_sources)
     observed_rows = work.copy()
     work = [row.copy() for row in work]
     details = []
@@ -131,14 +134,21 @@ def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded,
                             examples=sorted(set(invalid+extremes))[:8], stats=stats,
                             converted=converted, observed=len(values), note=note,
                             filled=len(blanks) if replacement is not None else 0))
+    if removed is not None:
+        removed.update((source[j], 'missing_value_rule') for j in drop)
     retained = [j for j in range(len(work)) if j not in drop]
     output = [work[j] for j in retained]
     source = [source[j] for j in retained]
     changes['incomplete'] = len(drop)
     if dedup:
         output, final, final_positions = clean(output, False, True, return_source=True)
+        if removed is not None:
+            keep_positions = set(final_positions)
+            removed.update((record, 'final_duplicate') for pos, record in enumerate(source, 1)
+                           if pos not in keep_positions)
         source = [source[pos-1] for pos in final_positions]
         changes['repeated'] += final['repeated']
     numeric = [i for i,d in enumerate(details) if d['stats']]
     result = (output, changes, details, inspect_columns(observed_rows, numeric, selected) if include_insights else None)
     return (*result, source) if include_source else result
+
