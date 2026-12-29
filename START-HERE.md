@@ -10,6 +10,12 @@
 8. CSV, Excel ya PDF report button dabao. Browser ke downloads mein result check karo. Close karne ke liye terminal mein Ctrl+C dabao.
 9. Tests ke liye setup ke baad PowerShell mein `.\.venv\Scripts\python.exe -m unittest -v` chalao.
 
+## 4 GB laptop performance check (optional)
+
+Pehle START.cmd se setup complete karo aur app ko Ctrl+C se band karo. Isi folder mein `BENCHMARK.cmd` double-click karo, ya PowerShell mein `.\BENCHMARK.cmd` chalao. Yeh 20,000 synthetic rows (200,000 cells) par analysis, CSV aur Excel export ka time aur benchmark Python process ki maximum resident RAM (MiB) dikhata hai. Internet, personal file aur paid API ki zarurat nahi.
+
+Output mein `process_memory.peak_resident_mib` dekho. Windows ka peak working set process shuru hone se count hota hai, sirf cleaning ka extra RAM nahi. Browser aur baaki apps ka memory ismein include nahi hai. Agar counter unavailable hai, null dikhega. Real Windows laptop par Task Manager mein system RAM bhi dekho. GitHub feedback mein sirf benchmark results, approximate RAM aur OS share karo; personal data nahi.
+
 ## Agar dikkat aaye
 
 - Table text limit aaye toh file split karo ya long-text column mein Most frequent ki jagah Keep empty select karo. Import/cleaning mein 8 Mi characters, header mein 256 characters aur CSV download mein 64 MiB ki safety limit hai. Koi value silently cut nahi hoti.
