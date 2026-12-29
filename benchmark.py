@@ -9,6 +9,7 @@ import platform
 import time
 import tracemalloc
 from app import app
+from process_memory import process_memory_report
 
 
 def synthetic(rows):
@@ -69,4 +70,5 @@ if __name__=='__main__':
     report = dict(platform=platform.system(),python=platform.python_version(),result=run(args.rows,args.memory))
     if args.exports:
         report['exports'] = run_exports(args.rows)
+    report['process_memory'] = process_memory_report()
     print(json.dumps(report,indent=2))
