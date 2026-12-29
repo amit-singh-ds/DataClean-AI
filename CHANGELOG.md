@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0 — bounded resource usage
+
+- Bound logical text size during importing and missing-value filling, including repeated workbook strings; reject oversized column labels.
+- Limit CSV export buffers and multipart form parts; return clear oversized-request errors and add defensive response headers.
+- Skip duplicate tracking when disabled; retain existing API, offline operation and cleaning rules for supported files.
+- Add regression coverage for import, imputation, export and request limits.
+
 ## 0.15.0 — traceable cleaning and quality reports
 
 - Export a value-free current-run cleaning audit identifying changed retained cells and explicit removal reasons for initial duplicates, missing-value rules and final duplicates.

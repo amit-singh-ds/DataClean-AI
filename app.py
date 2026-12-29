@@ -24,16 +24,26 @@ from validation import validation_columns, composite_summary
 from review import record_review, summarize_review, review_rows
 from verification import parse_confirmations, decisions, pending, verification_summary
 from werkzeug.serving import make_server
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from engine import measures, clean, profile, read_table
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 6 * 1024**2
+app.config['MAX_FORM_PARTS'] = 32
+MAX_CSV_EXPORT_BYTES = 64 * 1024**2
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def request_too_large(_error):
+    return {'error': 'Request exceeds the upload or form limits. Choose a file up to 5 MiB.'}, 413
 
 
 @app.after_request
 def privacy(response):
     response.headers['Cache-Control'] = 'no-store'
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['Referrer-Policy'] = 'no-referrer'
     response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
     return response
 
@@ -79,6 +89,11 @@ def export(header, rows, kind, measure=None):
             writer = csv.writer(stream)
             for row in chain([header], rows):
                 writer.writerow([csv_literal(s) for s in row])
+                if out.tell() > MAX_CSV_EXPORT_BYTES:
+                    raise ValueError('CSV export exceeds 64 MiB. Split the file and try again.')
+            stream.flush()
+            if out.tell() > MAX_CSV_EXPORT_BYTES:
+                raise ValueError('CSV export exceeds 64 MiB. Split the file and try again.')
         finally:
             stream.detach()
     else:

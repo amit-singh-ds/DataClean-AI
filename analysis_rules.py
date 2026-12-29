@@ -7,7 +7,7 @@ from collections import Counter
 from datetime import datetime
 from decimal import Decimal
 from statistics import mean, median, quantiles
-from engine import clean
+from engine import clean, check_text_budget
 from insights import inspect_columns
 
 
@@ -66,6 +66,8 @@ def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded,
         removed.update((i, 'initial_duplicate') for i in range(1, len(rows)+1) if i not in retained_sources)
     observed_rows = work.copy()
     work = [row.copy() for row in work]
+    total_chars = sum(map(len, header)) + sum(sum(map(len, row)) for row in work)
+    check_text_budget(total_chars)
     details = []
     drop = set()
     for i, name in enumerate(header):
@@ -95,8 +97,10 @@ def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded,
             if not valid:
                 invalid.append(j+1)
             converted += int(value != old)
+            total_chars += len(value) - len(old)
             row[i] = value
             values.append(value)
+        check_text_budget(total_chars)
         numeric = i in candidates and check in ('number','text','integer','nonnegative')
         stats, extremes = {}, []
         if numeric:
@@ -127,6 +131,8 @@ def analyze(header, rows, candidates, trim, dedup, mode, fill, measure, encoded,
                 else:
                     note = 'No unique mode. Blanks kept.'
         if replacement is not None:
+            total_chars += len(replacement) * len(blanks) - sum(len(work[j][i]) for j in blanks)
+            check_text_budget(total_chars)
             for j in blanks:
                 work[j][i] = replacement
             changes['filled'] += len(blanks)
