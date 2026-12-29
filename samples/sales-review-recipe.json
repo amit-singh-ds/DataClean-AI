@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "header": ["Order ID", "Line", "Order Date", "City", "Status", "Amount"],
+  "settings": {
+    "trim": true,
+    "dedup": true,
+    "mode": "keep",
+    "fill": "Unknown",
+    "measure": "5",
+    "rules": {
+      "1": {"check": "integer"},
+      "2": {"check": "date"},
+      "4": {"constraint": {"type": "allowed", "values": ["Completed", "Pending"]}},
+      "5": {"constraint": {"type": "range", "min": "0", "max": "10000"}}
+    },
+    "composite_key": [0, 1]
+  }
+}
