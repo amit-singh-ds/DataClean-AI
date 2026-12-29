@@ -17,7 +17,7 @@ This is a proposed direction, not a commitment to delivery dates.
 - Bounded preview match storage, safer spreadsheet exports, synthetic order case study and dependency-update configuration.
 
 ## Next
-- Test on a real 4 GB Windows laptop and document observed time and process memory.
+- Run the native peak-resident-memory benchmark on a real 4 GB Windows laptop and document observed time, memory and system RAM separately. The measurement tool is available; real-device results are still needed.
 - Gather feedback from analysts using synthetic or anonymized examples.
 - Evaluate multiple configurable key groups and additional validation formats based on analyst feedback.
 - Evaluate persistent opt-in review records and source evidence references with privacy safeguards; workflow checkpoints retain settings only.
