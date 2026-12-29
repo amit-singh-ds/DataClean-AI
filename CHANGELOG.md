@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.0 — Worksheet selection, consolidation and large CSV mode
+
+- Select individual Excel worksheets without changing the original workbook. Switching sheets clears cleaning history, checkpoints and source confirmations; exports contain the selected sheet only.
+- Consolidate up to five matching CSV/XLSX files (5 MiB combined). Align reordered columns by exact trimmed header names, reject unmatched schemas, and remove duplicates across the combined dataset. Export a source manifest mapping imported record ranges to files. Batch XLSX imports use the first worksheet.
+- Add an experimental offline, standard-library large CSV cleaner and Windows launcher, with a bounded disk-backed exact deduplication index, basic trim/missing-value rules and CSV/JSON output. Supports up to 100 MiB, 250,000 rows and 5,000,000 cells, whichever limit applies first; requires free temporary disk space. This separate mode does not include the dashboard, ML, Excel/PDF exports, or full interactive audit.
+- Keep the interactive dashboard limits unchanged. Add synthetic benchmark tooling, worksheet and batch provenance safeguards, output overwrite protection and 31 new regression cases across the three feature changes. Linux synthetic streaming benchmark processed 250,000 rows in 3.363 seconds with 16.0 MiB process peak RSS; physical 4 GB Windows performance is not yet measured.
+
 ## 0.16.1 — Windows benchmark and sales reconciliation
 
 - Add a one-click Windows synthetic performance benchmark after initial setup; report native peak process resident memory on Windows, Linux and macOS, with an explicit unavailable fallback.
