@@ -3,6 +3,8 @@
 """Multi-page PDF using standard PDF fonts and ASCII summary statistics."""
 import io
 
+REPORT_VERSION = "v0.16.1"
+
 
 def report(before, after, changes, mode, trim, dedup, header, details, insights=None, review=None, verification=None, profiling=None, composite=None):
     commands = ['0.06 0.14 0.21 rg 0 675 595 167 re f']
@@ -57,12 +59,12 @@ def report(before, after, changes, mode, trim, dedup, header, details, insights=
         line(x+83, y+24, label, 11)
     if review is not None:
         line(42, 177, f"Retained cells: {review['filled_cells']} filled, {review['missing_cells']} blank | {review['review_rows']} rows with fills or blanks", 11, 'F2', green)
-        line(42, 158, f"Fill operations on removed rows: {review['excluded_fills']}. No source verification performed.", 10)
+        line(42, 158, f"Fill operations on removed rows: {review['excluded_fills']}. App does not independently verify sources.", 10)
     line(42, 138, 'How to read the score', 13, 'F2')
     line(42, 114, 'Score = 100 x fraction of populated cells x fraction of distinct rows.', 11)
     line(42, 94, 'Filled cells count as complete. Verify replacements before analysis.', 11)
     rect(42, 65, 511, 1, '.86 .9 .92')
-    line(42, 42, 'DATACLEAN AI    /    0.12.0', 9, 'F2', green)
+    line(42, 42, f'DATACLEAN AI    /    {REPORT_VERSION}', 9, 'F2', green)
     pages = 1 + (len(header)+7)//8 + int(bool(insights)) + int(verification is not None) + ((len(header)+7)//8 if profiling is not None else 0) + int(bool(composite and composite['columns']))
     line(501, 42, f'01 / {pages:02}', 9)
     credit = 'Developed by Amit Kumar Singh    /    github.com/amit-singh-ds/DataClean-AI'

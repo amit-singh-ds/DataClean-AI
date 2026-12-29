@@ -71,7 +71,7 @@ class ReviewTests(unittest.TestCase):
         r=self.request(kind='pdf')
         self.assertEqual(r.status_code,200)
         for line in ('Retained cells: 2 filled, 1 blank | 3 rows with fills or blanks',
-                     'Fill operations on removed rows: 1. No source verification performed.'):
+                     'Fill operations on removed rows: 1. App does not independently verify sources.'):
             self.assertIn(line.encode('ascii').hex().encode('ascii'),r.data)
 
     def test_pagination_bounded_metadata(self):

@@ -4,6 +4,7 @@
 from pathlib import Path
 import re
 import sys
+from quality_pdf import REPORT_VERSION
 
 
 def validate_footer_version(version, page):
@@ -13,6 +14,11 @@ def validate_footer_version(version, page):
                 re.findall(r"<small\b[^>]*>\s*(v[0-9]+\.[0-9]+\.[0-9]+)\s*</small\s*>", footer, flags=re.IGNORECASE)]
     if versions != [version]:
         raise ValueError("Application footer must document exactly the requested version.")
+
+
+def validate_report_version(version, report_version):
+    if report_version != version:
+        raise ValueError("PDF report version must match the requested release.")
 
 
 def build_notes(version, readme, changelog):
@@ -46,6 +52,7 @@ if __name__ == "__main__":
         notes = build_notes(sys.argv[1], Path("README.md").read_text(encoding="utf-8"),
                             Path("CHANGELOG.md").read_text(encoding="utf-8"))
         validate_footer_version(sys.argv[1], Path("static/index.html").read_text(encoding="utf-8"))
+        validate_report_version(sys.argv[1], REPORT_VERSION)
         print(notes)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
