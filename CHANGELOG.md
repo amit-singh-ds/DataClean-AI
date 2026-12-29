@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1 — Windows benchmark and sales reconciliation
+
+- Add a one-click Windows synthetic performance benchmark after initial setup; report native peak process resident memory on Windows, Linux and macOS, with an explicit unavailable fallback.
+- Include a reproducible fictional sales reconciliation case with sample files, conservative rules, audit exports and source-check walkthrough. No real customer data or claimed real-world adoption.
+- Verify that the application footer version matches the requested release, alongside the README and top CHANGELOG entry.
+- Keep input limits, offline processing, validation and export behavior unchanged. Process memory excludes the browser and other applications; a real 4 GB Windows laptop measurement is still needed.
+
 ## 0.16.0 — bounded resource usage
 
 - Bound logical text size during importing and missing-value filling, including repeated workbook strings; reject oversized column labels.
