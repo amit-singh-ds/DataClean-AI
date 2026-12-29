@@ -252,3 +252,5 @@ h3{font-size:14px;margin:0}
 .audit-report-item h3{margin:0 0 8px}.audit-report-item p{flex:1;margin:0 0 16px;color:var(--muted)}.audit-report-item button{margin-top:auto}
 
 .worksheet-picker{margin-bottom:14px;display:grid;grid-template-columns:minmax(130px,auto) minmax(0,1fr);align-items:center;gap:10px 16px}.worksheet-picker[hidden]{display:none}.worksheet-picker small{grid-column:1/-1;color:var(--muted)}.worksheet-picker select{min-width:0;width:100%}@media(max-width:600px){.worksheet-picker{grid-template-columns:1fr}}
+
+#batchSources[hidden]{display:none}.batch-source{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;padding:10px 0;border-top:1px solid var(--line)}.batch-source b{min-width:0;overflow-wrap:anywhere}.batch-source span{color:var(--muted);font-size:.87rem}#batchSources p{color:var(--muted)}

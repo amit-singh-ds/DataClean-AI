@@ -4,12 +4,16 @@
 import re
 import csv
 import io
+import hashlib
+import json
 from zipfile import ZipFile
 
 from openpyxl import load_workbook
 
 MAX_TABLE_CHARS = 8 * 1024**2
 MAX_HEADER_CHARS = 256
+MAX_BATCH_FILES = 5
+MAX_INPUT_BYTES = 5 * 1024**2
 
 
 def check_text_budget(total):
@@ -85,6 +89,54 @@ def collect(records):
         raise ValueError('Include at least one data row.')
     return header, rows
 
+
+
+def combine_tables(inputs):
+    """Append bounded, schema-compatible sources in order; never guess mappings.
+
+    inputs yields (file bytes, name) one file at a time. XLSX contributes its
+    first worksheet. The manifest maps combined imported record numbers back to
+    each source, while the digest binds attestations to the exact ordered batch.
+    """
+    header, combined, manifest, fingerprints = None, [], [], []
+    total_bytes = total_chars = 0
+    for data, name in inputs:
+        number = len(manifest) + 1
+        if number > MAX_BATCH_FILES:
+            raise ValueError('Import at most 5 files at a time.')
+        total_bytes += len(data)
+        if total_bytes > MAX_INPUT_BYTES:
+            raise ValueError('Choose files totaling no more than 5 MiB.')
+        if not isinstance(name, str) or not name or len(name) > 255:
+            raise ValueError(f'File {number} needs a valid name of at most 255 characters.')
+        try:
+            source_header, rows = read_table(data, name)
+        except (ValueError, UnicodeError, csv.Error) as exc:
+            raise ValueError(f'File {number} ({name}): {exc}') from exc
+        except Exception as exc:
+            raise ValueError(f'File {number} ({name}): Cannot read the file. Check its format and contents.') from exc
+        if header is None:
+            header = source_header
+            total_chars = sum(map(len, header))
+        if len(source_header) != len(header) or set(source_header) != set(header):
+            raise ValueError(f'File {number} ({name}) has different columns. Use the same column names in every file.')
+        if len(combined) + len(rows) > min(20000, 200000 // len(header)):
+            raise ValueError('Combined limit exceeded. Use at most 20,000 rows and 200,000 cells across all files.')
+        total_chars += sum(len(value) for row in rows for value in row)
+        check_text_budget(total_chars)
+        order = [source_header.index(column) for column in header]
+        first = len(combined) + 1
+        if source_header == header:
+            combined.extend(rows)
+        else:
+            combined.extend([row[index] for index in order] for row in rows)
+        manifest.append(dict(file=number, name=name, worksheet='First worksheet' if name.lower().endswith('.xlsx') else '',
+                             rows=len(rows), first=first, last=len(combined)))
+        fingerprints.append([name, hashlib.sha256(data).hexdigest()])
+    if len(manifest) < 2:
+        raise ValueError('Select at least two files to consolidate.')
+    identity = json.dumps(fingerprints, ensure_ascii=True, separators=(',', ':')).encode('utf-8')
+    return header, combined, manifest, identity
 
 def profile(rows, width):
     missing = [sum(not r[i].strip() for r in rows) for i in range(width)]

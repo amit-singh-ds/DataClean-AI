@@ -92,6 +92,7 @@ function preview(){
 function requestBody(kind){
   const body=new FormData();
   if(source==='insights')body.append('sample','insights');
+  else if(Array.isArray(source))source.forEach(file=>body.append('file',file));
   else if(source)body.append('file',source);
   if(worksheetIndex!==null)body.append('sheet',String(worksheetIndex));
   for(const id of ['trim','dedup'])body.append(id,$(id).checked?'1':'0');
@@ -177,7 +178,20 @@ async function toggleConfirmation(decision){
   await run();
   if(ticket===version&&data&&!previewBusy)await requestPreview(page,spec,target);
 }
+function renderSources(){
+  const sources=data.sources||[];
+  $('batchSources').hidden=!sources.length;
+  const list=$('sourceList');
+  list.replaceChildren();
+  for(const item of sources){
+    const row=add(list,'div','','batch-source');
+    const title=add(row,'b',item.file+'. '+item.name);
+    title.title=item.name;
+    add(row,'span',item.rows+' records · Source '+item.first+'–'+item.last+(item.worksheet?' · '+item.worksheet:''));
+  }
+}
 function render() {
+  renderSources();
   const {before,after,changes,header,candidates} = data;
   const select = $('measure');
   const choice = select.value;
@@ -235,7 +249,7 @@ async function run(kind = '', recipe = null) {
       if (data) {renderInsights();renderProfile();}
       const a = document.createElement('a');
       a.href = URL.createObjectURL(result);
-      a.download = kind === 'pdf' ? 'quality.pdf' : kind === 'recipe' ? 'cleaning-recipe.json' : kind === 'review' ? 'review-audit.csv' : kind === 'cleared' ? 'review-cleared.csv' : kind === 'audit' ? 'cleaning-audit.csv' : kind === 'issues' ? 'quality-issues.csv' : 'cleaned.'+kind;
+      a.download = kind === 'pdf' ? 'quality.pdf' : kind === 'recipe' ? 'cleaning-recipe.json' : kind === 'review' ? 'review-audit.csv' : kind === 'cleared' ? 'review-cleared.csv' : kind === 'audit' ? 'cleaning-audit.csv' : kind === 'issues' ? 'quality-issues.csv' : kind === 'sources' ? 'source-manifest.csv' : 'cleaned.'+kind;
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     } else {
@@ -250,7 +264,7 @@ async function run(kind = '', recipe = null) {
       render();
     }
     $('status').textContent = recipe !== null ? 'Recipe applied. Review the result before exporting.' : data.after.rows ? '' : 'No rows left. Change the cleaning rules.';
-    buttons.forEach(b => b.disabled = !data.after.rows && !['pdf','recipe','review','cleared','audit','issues'].includes(b.dataset.kind));
+    buttons.forEach(b => b.disabled = !data.after.rows && !['pdf','recipe','review','cleared','audit','issues','sources'].includes(b.dataset.kind));
     $('loadRecipe').disabled=false;
     setPreviewBusy(false);
     if(kind)$('previewStatus').textContent='';
@@ -259,7 +273,7 @@ async function run(kind = '', recipe = null) {
     $('status').textContent = err.message;
     if (!kind && recipe === null) document.querySelector('article').hidden = true;
     else if (data) {
-      buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe','review','cleared','audit','issues'].includes(b.dataset.kind));
+      buttons.forEach(b=>b.disabled=!data.after.rows && !['pdf','recipe','review','cleared','audit','issues','sources'].includes(b.dataset.kind));
       $('loadRecipe').disabled=false;
       renderInsights();
       renderProfile();
@@ -299,8 +313,14 @@ async function load(file, demo=false) {
   $('worksheetPicker').hidden=true;
   $('worksheet').replaceChildren();
   source = demo?'insights':file;
-  $('name').textContent = demo?'Sample · insights.csv':file ? file.name : 'Sample · orders.csv';
-  if(file && /\.xlsx$/i.test(file.name)){
+  $('name').textContent = demo?'Sample · insights.csv':Array.isArray(file)?file.length+' files · Consolidated dataset':file ? file.name : 'Sample · orders.csv';
+  if(Array.isArray(file)){
+    if(file.length>5 || file.reduce((total,item)=>total+item.size,0)>5*1024**2){
+      $('status').textContent='Select up to 5 files totaling no more than 5 MiB.';
+      return;
+    }
+  }
+  if(file && !Array.isArray(file) && /\.xlsx$/i.test(file.name)){
     workbookLoading=true;
     const ticket=version;
     $('status').textContent='Reading worksheet names locally…';
@@ -335,14 +355,18 @@ $('worksheet').onchange=()=>{
 $('mlDemo').onclick=()=>load(null,true);
 $('demo').onclick = () => load(null);
 $('upload').onclick = () => $('file').click();
+function importFiles(fileList){
+  const files=Array.from(fileList);
+  if(files.length)load(files.length===1?files[0]:files);
+}
 $('file').onchange = e => {
-  if (e.target.files.length) load(e.target.files[0]);
+  importFiles(e.target.files);
   e.target.value = '';
 };
 $('drop').ondragover = e => e.preventDefault();
 $('drop').ondrop = e => {
   e.preventDefault();
-  if (e.dataTransfer.files.length) load(e.dataTransfer.files[0]);
+  importFiles(e.dataTransfer.files);
 };
 for(const id of ['raw','cleaned'])$(id).onclick=()=>{
   if(previewBusy || id===view)return;
