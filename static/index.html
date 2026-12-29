@@ -24,6 +24,7 @@
 <header class="flex"><div><small class="eyebrow">WORKSPACE</small><h1>Data overview</h1></div>
 <div class="group"><button id="theme" aria-label="Toggle light and dark theme" title="Switch theme" data-icon="sun"></button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button><button id="demo">Try sample</button><button class="primary" id="upload" data-icon="upload">Import file</button><input hidden type="file" id="file" accept=".csv,.xlsx"></div></header>
 <button id="drop"><span class="badge" data-icon="file"></span><b id="name">Sample · orders.csv</b><span class="hint">Drop CSV or XLSX here &nbsp; · &nbsp; Up to 5 MiB</span></button>
+<div id="worksheetPicker" class="card worksheet-picker" hidden><label for="worksheet">Excel worksheet</label><select id="worksheet"></select><small>Clean one sheet at a time. Switching sheets resets the cleaning rules, history and source checks.</small></div>
 <div id="status" role="status"></div>
 <article hidden>
 <section id="metrics"></section>
