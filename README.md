@@ -2,7 +2,7 @@
 
 Clean CSV and Excel files locally, compare changes and export an audit report. DataClean AI helps analysts review duplicate rows, missing cells, date formats and unusual numeric values before loading a dataset into Excel or Power BI.
 
-**v0.17.0** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
+**v0.17.1** · Python 3.12 · Flask · Apache-2.0 · Maintained by Amit Kumar Singh
 
 [Windows setup in Hinglish](START-HERE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Apache License 2.0](LICENSE)
 
@@ -139,6 +139,8 @@ Reproduce from the project folder in an existing Windows virtual environment:
 .\.venv\Scripts\python.exe benchmark.py --rows 20000 --memory --exports
 .\.venv\Scripts\python.exe benchmark_large.py --rows 250000
 ```
+
+Offline smoke check (29 December 2026): the maintainer reported successfully downloading an export from the local application after disconnecting Wi-Fi. This confirms that observed workflow on the tested laptop after dependency installation; other network conditions and features were not independently measured.
 
 The native memory metric is Windows PeakWorkingSetSize over each benchmark process lifetime (including imports and, for the dashboard benchmark, optional exports). It does not include the browser, a separate running local server, or other processes and must not be interpreted as whole-system RAM usage. Memory tracing adds timing overhead. The streaming benchmark uses the separate bounded CSV workflow with an on-disk duplicate index; its 250,000-row limit is not the dashboard upload limit.
 
