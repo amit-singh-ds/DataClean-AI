@@ -101,6 +101,8 @@ Review recommendations are deterministic rules based on the current cleaned resu
 
 Run `python benchmark.py` for a synthetic 20,000-row, 10-column CSV (200,000 cells, the current supported cell limit). It exercises the full local processing endpoint, including profiling and ML analytics. Run `python benchmark.py --exports` to additionally time CSV and Excel downloads at the same size. Run `python benchmark.py --memory` separately to trace peak Python allocations. On the development Linux environment with Python 3.12.16, the run took 1.041 seconds without tracing; peak traced Python allocations were 32.30 MiB (7.096 seconds with tracing). This is not total process RSS or a Windows/4 GB laptop measurement. Results depend on data, hardware and selected rules. No performance guarantee is implied.
 
+The benchmark also reports the native peak resident memory of its Python process: Windows peak working set, Linux/macOS `ru_maxrss`, expressed in MiB. This includes process startup and optional exports, excludes the browser and other processes, and is not equivalent to total system RAM. The counter is `null` when unavailable. Windows users can double-click `BENCHMARK.cmd` after the first setup (stop the app first), then copy the synthetic result for community feedback. Run without `--memory` for normal timing; tracing adds overhead. No real 4 GB Windows result is claimed yet.
+
 CSV/XLSX exports, recipes and preview paging skip model training and profiling; PDF reports retain the existing analytical summary. The original v0.8.0 profile view was not included in PDF exports; v0.11.0 adds aggregate profiling pages, without listing frequent raw values.
 
 ## Review the full dataset · 0.7.0
