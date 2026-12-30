@@ -10,6 +10,24 @@
 8. CSV, Excel ya PDF report button dabao. Browser ke downloads mein result check karo. Close karne ke liye terminal mein Ctrl+C dabao.
 9. Tests ke liye setup ke baad PowerShell mein `.\.venv\Scripts\python.exe -m unittest -v` chalao.
 
+## VS Code / PowerShell se manual setup (optional)
+
+Agar double-click launcher ki jagah terminal se setup karna hai, pehle official [GitHub release](https://github.com/amit-singh-ds/DataClean-AI/releases/latest) se source lo aur files inspect karo. VS Code mein **File → Open Folder** se woh extracted folder select karo jisme `app.py` aur `requirements.txt` hain. Menu se **Terminal → New Terminal** kholo. PowerShell mein yeh commands ek-ek karke run karo:
+
+```powershell
+Get-Location
+Get-Content .\requirements.txt
+py -3 --version
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest discover -v
+.\.venv\Scripts\python.exe app.py
+```
+
+Python 3.12 recommended hai; maintainer ne Python 3.14.3 par bhi v0.17.1 ka setup aur automated tests successful run kiye hain. Agar Python launcher nahi hai, installed Python 3.10+ verify karne ke baad `python` use kar sakte ho instead of `py -3`. First installation ke liye internet chahiye. Baad mein app start karne ke liye sirf last command chalao; virtual environment activation ki zarurat nahi. Terminal khula rakho aur printed local browser address kholo. Stop karne ke liye Ctrl+C dabao.
+
+**Windows security warning:** agar Smart App Control, antivirus ya organization ki application-control policy koi file block kare, protection ko off mat karo, blocked file ko unblock mat karo aur warning ko bypass mat karo. Official source aur file integrity check karo, security software se scan karo aur managed computer par administrator se approval lo. Upar ka normal development setup sirf trusted source aur permitted environment ke liye hai; agar Python ya project blocked hai to stop karo. Bina installation ke synthetic [browser demo](https://amit-singh-ds.github.io/DataClean-AI/) try kar sakte ho. See [Microsoft's Smart App Control guidance](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions).
+
 ## 4 GB laptop performance check (optional)
 
 Pehle START.cmd se setup complete karo aur app ko Ctrl+C se band karo. Isi folder mein `BENCHMARK.cmd` double-click karo, ya PowerShell mein `.\BENCHMARK.cmd` chalao. Yeh 20,000 synthetic rows (200,000 cells) par analysis, CSV aur Excel export ka time aur benchmark Python process ki maximum resident RAM (MiB) dikhata hai. Internet, personal file aur paid API ki zarurat nahi.
