@@ -265,6 +265,10 @@ Developed by **[Amit Kumar Singh](https://github.com/amit-singh-ds)**, a Data Sc
 
 [Original repository](https://github.com/amit-singh-ds/DataClean-AI) · [Report a reproducible issue](https://github.com/amit-singh-ds/DataClean-AI/issues)
 
+## Optional professional services
+
+The application remains free and open source under Apache-2.0. For businesses that prefer hands-on spreadsheet cleanup, data quality review, or assistance designing a repeatable workflow, the maintainer offers separate, optional [DataClean AI Services](https://dataclean-ai-services.netlify.app/). Paid services are not required to install or use the software, and the service website does not accept dataset uploads. For bugs and community contributions, use the GitHub issue tracker.
+
 ## License
 
 This distribution is licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Earlier MIT-licensed copies retain their original terms.
