@@ -14,6 +14,12 @@ Try the sample demo in your browser, or test the full offline application with s
 
 [Public dataset validation: when identical rows should be preserved](docs/public-dataset-validation.md) — an exploratory test on a publicly available CSV, with reproducible results and conservative cleaning rules.
 
+### Reproducible portfolio demonstrations
+
+[Explore three synthetic case studies](docs/portfolio-cases.md): e-commerce sales, inventory data quality and Excel-compatible MIS reporting. Together, these demos process 361 fictional records with the local streaming CSV engine, remove nine exact duplicates after trimming, and preserve unresolved missing values and conflicting keys for review. The separate demonstration script adds business-rule flags; these are not paid client projects or evidence of external adoption.
+
+Run `python examples/portfolio_cases.py portfolio-output` from the repository root (use a new output folder) to generate raw and cleaned CSV files, JSON statistics and review flags. No paid API is needed.
+
 ## Interactive browser demo
 
 [**Try the live browser demo**](https://amit-singh-ds.github.io/DataClean-AI/) · [Watch/download the full application walkthrough (MP4)](docs/DataClean-AI-v0.8.0-Demo.mp4)
